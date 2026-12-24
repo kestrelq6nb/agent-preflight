@@ -403,6 +403,31 @@ class PreflightTests(unittest.TestCase):
             report = json.load(h)
         self.assertEqual(report["runs"][0]["results"], [])
 
+    def test_markdown_summary_on_failure(self):
+        bad = self.write("broken.json", "{oops")
+        summary = os.path.join(self.dir, "summary.md")
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            code = main(["--markdown", summary, bad])
+        self.assertEqual(code, 2)
+        with open(summary, encoding="utf-8") as h:
+            text = h.read()
+        self.assertIn("- Status: FAIL", text)
+        self.assertIn("- Files checked: 1", text)
+        self.assertIn("- Errors: 1", text)
+        self.assertIn("invalid JSON", text)
+
+    def test_markdown_summary_on_pass(self):
+        good = self.write("ok.json", '{"ok": true}\n')
+        summary = os.path.join(self.dir, "summary.md")
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = main(["--markdown", summary, good])
+        self.assertEqual(code, 0)
+        with open(summary, encoding="utf-8") as h:
+            text = h.read()
+        self.assertIn("- Status: PASS", text)
+        self.assertIn("- Files checked: 1", text)
+        self.assertIn("- Errors: 0", text)
+
 
 if __name__ == "__main__":
     unittest.main()
