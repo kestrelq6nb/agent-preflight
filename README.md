@@ -23,6 +23,17 @@ python preflight.py --install-hook     # git pre-commit hook for staged .py/.jso
 
 Exit codes: `0` when every file passes, `2` when any check fails (human-readable details on stderr, or a JSON object on stdout with `--json`).
 
+## Use in a coding-agent pipeline
+
+Run the checker before an agent reads its inputs; a non-zero exit stops the run with the exact path and line instead of feeding empty context to the model:
+
+```bash
+python preflight.py AGENTS.md src/config.json || exit 2
+```
+
+- Exit `0`: every file passed, hand the files to the agent.
+- Exit `2`: at least one file failed; print stderr to the user (or parse stdout with `--json`).
+
 ## Checks
 
 | Condition | Result |
