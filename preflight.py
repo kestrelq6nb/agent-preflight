@@ -6,9 +6,10 @@ Usage:
     python preflight.py --max-bytes 200000 FILE [FILE ...]
     python preflight.py --dir src/ --json
     python preflight.py --install-hook
-    python preflight.py --staged --json
-    python preflight.py --dir . --sarif preflight.sarif
-    git diff --cached --name-only -z | python preflight.py --stdin -z
+     python preflight.py --staged --json
+     python preflight.py --dir . --sarif preflight.sarif
+     python preflight.py --check-links --markdown summary.md README.md
+     git diff --cached --name-only -z | python preflight.py --stdin -z
 
 Checks: file exists and is readable, valid UTF-8, and (by extension)
 .py syntax, .json parse, .jsonl per-line parse, .toml parse, .yaml/.yml parse.
@@ -201,12 +202,31 @@ def write_sarif(path, errors):
         handle.write("\n")
 
 
+def write_markdown(path, errors, checked):
+    """Write a Markdown report suitable for GitHub Actions job summaries."""
+    ok = not errors
+    lines = [
+        "## agent-preflight summary",
+        "",
+        "- Status: %s" % ("PASS" if ok else "FAIL"),
+        "- Files checked: %d" % checked,
+        "- Errors: %d" % len(errors),
+    ]
+    if errors:
+        lines.append("")
+        lines.extend("- `%s`" % line for line in errors)
+    lines.append("")
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write("\n".join(lines))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Fail-loud preflight for coding-agent file tasks")
     parser.add_argument("--max-bytes", type=int, default=None, help="reject files larger than N bytes")
     parser.add_argument("--check-links", action="store_true", help="verify local markdown links in .md files")
     parser.add_argument("--json", action="store_true", help="emit machine-readable JSON results")
     parser.add_argument("--sarif", metavar="PATH", default=None, help="write a SARIF 2.1.0 report to PATH")
+    parser.add_argument("--markdown", metavar="PATH", default=None, help="write a Markdown summary report to PATH")
     parser.add_argument("--dir", metavar="DIR", default=None, help="check all supported files under DIR recursively")
     parser.add_argument("--install-hook", action="store_true", help="install a git pre-commit hook")
     parser.add_argument("--staged", action="store_true", help="check staged git files (respects --diff-filter=ACMR)")
@@ -218,6 +238,8 @@ def main(argv=None):
         return install_hook()
     if args.sarif and not (args.stdin or args.null or args.staged or args.dir or args.files):
         write_sarif(args.sarif, [])
+        if args.markdown:
+            write_markdown(args.markdown, [], 0)
         if args.json:
             print(json.dumps({"ok": True, "checked": 0, "errors": []}, ensure_ascii=False))
         else:
@@ -230,6 +252,8 @@ def main(argv=None):
         if not args.files:
             if args.sarif:
                 write_sarif(args.sarif, [])
+            if args.markdown:
+                write_markdown(args.markdown, [], 0)
             if args.json:
                 print(json.dumps({"ok": True, "checked": 0, "errors": []}, ensure_ascii=False))
             else:
@@ -265,6 +289,8 @@ def main(argv=None):
             errors.extend(check_file(path, args.max_bytes, args.check_links))
         if args.sarif:
             write_sarif(args.sarif, errors)
+        if args.markdown:
+            write_markdown(args.markdown, errors, len(args.files))
         if args.json:
             print(json.dumps({"ok": not errors, "checked": len(args.files), "errors": errors}, ensure_ascii=False))
         else:
@@ -288,6 +314,8 @@ def main(argv=None):
         errors.extend(check_file(path, args.max_bytes, args.check_links))
     if args.sarif:
         write_sarif(args.sarif, errors)
+    if args.markdown:
+        write_markdown(args.markdown, errors, len(args.files))
     if args.json:
         print(json.dumps({"ok": not errors, "checked": len(args.files), "errors": errors}, ensure_ascii=False))
     else:
