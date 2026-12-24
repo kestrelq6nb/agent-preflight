@@ -45,6 +45,11 @@ jobs:
       - name: Generate SARIF report
         if: always()
         run: python preflight.py --check-links --sarif preflight.sarif README.md CONTRIBUTING.md SECURITY.md docs/*.md
+      - name: Generate Markdown summary
+        if: always() && matrix.python-version == '3.13'
+        run: |
+          python preflight.py --check-links --markdown preflight-summary.md README.md CONTRIBUTING.md SECURITY.md docs/*.md
+          cat preflight-summary.md >> "$GITHUB_STEP_SUMMARY"
       - name: Upload SARIF report
         if: always() && matrix.python-version == '3.13'
         continue-on-error: true
