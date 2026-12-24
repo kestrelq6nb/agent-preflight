@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2
+
+- Add `--markdown PATH` to emit a PASS/FAIL summary with file and error counts for CI job summaries; wire it into CI next to SARIF; 31 Python tests + 5 Node tests total.
+
 ## 0.6.0
 
 - Validate `.yaml` and `.yml` files with `yaml.safe_load` when PyYAML is installed (skip gracefully otherwise); update pre-commit hook regex and docs.
