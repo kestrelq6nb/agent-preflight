@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- Validate `.yaml` and `.yml` files with `yaml.safe_load` when PyYAML is installed (skip gracefully otherwise); update pre-commit hook regex and docs.
+- Add 1 unit test (24 Python tests + 5 Node tests total).
+
 ## 0.5.6
 
 - Add `--stdin` (and `-z` for NUL-separated paths) so any file-list pipeline can be gated without shell word splitting; empty input exits 0 with `checked=0`.
