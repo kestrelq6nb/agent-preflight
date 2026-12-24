@@ -236,5 +236,34 @@ class PreflightTests(unittest.TestCase):
         self.assertNotIn("--staged", text)
 
 
+
+    def test_staged_handles_non_ascii_repo_path_and_filename(self):
+        import subprocess
+        repo = os.path.join(self.dir, "\u4ed3\u5e93")
+        os.makedirs(repo)
+        def git(*args):
+            return subprocess.run(["git", "-C", repo] + list(args), capture_output=True, check=True)
+        git("init")
+        git("config", "user.email", "t@example.com")
+        git("config", "user.name", "T")
+        git("config", "core.quotepath", "false")
+        fname = "\u6d4b\u8bd5.py"
+        with open(os.path.join(repo, fname), "w", encoding="utf-8") as h:
+            h.write("x = 1\n")
+        git("add", fname)
+        oldcwd = os.getcwd()
+        try:
+            os.chdir(repo)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = main(["--staged", "--json"])
+        finally:
+            os.chdir(oldcwd)
+        self.assertEqual(code, 0)
+        payload = json.loads(out.getvalue())
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["checked"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()

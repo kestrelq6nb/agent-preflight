@@ -135,17 +135,20 @@ def main(argv=None):
         return install_hook()
     if args.staged:
         try:
-            top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=False)
+            top = subprocess.run(
+                ["git", "rev-parse", "--show-toplevel"],
+                capture_output=True, encoding="utf-8", errors="replace", check=False,
+            )
         except OSError as exc:
             print("error: git not available: %s" % exc, file=sys.stderr)
             return 2
-        if top.returncode != 0:
+        if top.returncode != 0 or not (top.stdout or "").strip():
             print("error: not inside a git work tree", file=sys.stderr)
             return 2
         root_dir = top.stdout.strip()
         diff = subprocess.run(
             ["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"],
-            cwd=root_dir, capture_output=True, text=True, check=False,
+            cwd=root_dir, capture_output=True, encoding="utf-8", errors="replace", check=False,
         )
         if diff.returncode != 0:
             print("error: git diff --cached failed", file=sys.stderr)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.4
+
+- Fix `--staged` crashing on Windows non-ASCII repository paths or filenames (git subprocess now decoded with UTF-8 instead of locale GBK, and empty `rev-parse` stdout handled as exit 2).
+- Add regression test for non-ASCII repo directory and filename.
+
 ## 0.5.3
 
 - Add `--staged` to check only git staged `.py`/`.json`/`.jsonl`/`.toml` files (`git diff --cached --diff-filter=ACMR`), exiting 0 when nothing is staged and 2 outside a git work tree.
