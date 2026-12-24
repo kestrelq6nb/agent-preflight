@@ -264,6 +264,49 @@ class PreflightTests(unittest.TestCase):
         self.assertTrue(payload["ok"])
         self.assertEqual(payload["checked"], 1)
 
+    def test_stdin_paths_newline_and_null(self):
+        good = os.path.join(self.dir, "good.py")
+        bad = os.path.join(self.dir, "bad.json")
+        with open(good, "w", encoding="utf-8") as h:
+            h.write("x = 1\n")
+        with open(bad, "w", encoding="utf-8") as h:
+            h.write("{bad}\n")
+        class FakeStdin:
+            def __init__(self, data):
+                self.buffer = io.BytesIO(data.encode("utf-8"))
+        old = sys.stdin
+        try:
+            sys.stdin = FakeStdin(good + "\n")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = main(["--stdin", "--json"])
+            self.assertEqual(code, 0)
+            self.assertEqual(json.loads(out.getvalue())["checked"], 1)
+            sys.stdin = FakeStdin(good + "\0" + bad + "\0")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = main(["-z", "--json"])
+            self.assertEqual(code, 2)
+            payload = json.loads(out.getvalue())
+            self.assertFalse(payload["ok"])
+            self.assertEqual(payload["checked"], 2)
+        finally:
+            sys.stdin = old
+
+    def test_stdin_empty_is_ok(self):
+        class FakeStdin:
+            buffer = io.BytesIO(b"")
+        old = sys.stdin
+        try:
+            sys.stdin = FakeStdin()
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = main(["--stdin", "-z", "--json"])
+            self.assertEqual(code, 0)
+            self.assertEqual(json.loads(out.getvalue()), {"ok": True, "checked": 0, "errors": []})
+        finally:
+            sys.stdin = old
+
 
 if __name__ == "__main__":
     unittest.main()
