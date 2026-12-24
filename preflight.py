@@ -20,15 +20,42 @@ import argparse
 import ast
 import json
 import os
+import re
 import stat
 import subprocess
 import sys
+from urllib.parse import unquote
 
 CHECK_EXTS = (".py", ".json", ".jsonl", ".toml", ".yaml", ".yml")
 SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv", ".mypy_cache", ".pytest_cache"}
+MD_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 
 
-def check_file(path, max_bytes=None):
+def check_links(path, text):
+    """Return errors for broken local markdown links in a Markdown document."""
+    errors = []
+    base = os.path.dirname(os.path.abspath(path))
+    in_fence = False
+    for lineno, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        for match in MD_LINK_RE.finditer(line):
+            target = match.group(1).strip().strip("<>")
+            if not target or target.startswith(("#", "http://", "https://", "mailto:", "tel:")) or "://" in target:
+                continue
+            target = unquote(target.split("#", 1)[0].strip())
+            if not target:
+                continue
+            resolved = os.path.join(os.getcwd(), target.lstrip("/")) if target.startswith("/") else os.path.join(base, target)
+            if not os.path.exists(resolved):
+                errors.append("error: %s: broken local link at line %d: %s" % (path, lineno, target))
+    return errors
+
+
+def check_file(path, max_bytes=None, check_md_links=False):
     """Return a list of error strings for a single file (empty means pass)."""
     errors = []
     if not os.path.isfile(path):
@@ -89,6 +116,8 @@ def check_file(path, max_bytes=None):
                 yaml.safe_load(text)
             except yaml.YAMLError as exc:
                 errors.append("error: %s: invalid YAML: %s" % (path, exc))
+    if check_md_links and ext == ".md":
+        errors.extend(check_links(path, text))
     return errors
 
 
@@ -139,6 +168,7 @@ def collect_files(root):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Fail-loud preflight for coding-agent file tasks")
     parser.add_argument("--max-bytes", type=int, default=None, help="reject files larger than N bytes")
+    parser.add_argument("--check-links", action="store_true", help="verify local markdown links in .md files")
     parser.add_argument("--json", action="store_true", help="emit machine-readable JSON results")
     parser.add_argument("--dir", metavar="DIR", default=None, help="check all supported files under DIR recursively")
     parser.add_argument("--install-hook", action="store_true", help="install a git pre-commit hook")
@@ -186,7 +216,7 @@ def main(argv=None):
         args.files = staged
         errors = []
         for path in args.files:
-            errors.extend(check_file(path, args.max_bytes))
+            errors.extend(check_file(path, args.max_bytes, args.check_links))
         if args.json:
             print(json.dumps({"ok": not errors, "checked": len(args.files), "errors": errors}, ensure_ascii=False))
         else:
@@ -207,7 +237,7 @@ def main(argv=None):
         parser.error("provide at least one FILE, --dir DIR, or --install-hook")
     errors = []
     for path in args.files:
-        errors.extend(check_file(path, args.max_bytes))
+        errors.extend(check_file(path, args.max_bytes, args.check_links))
     if args.json:
         print(json.dumps({"ok": not errors, "checked": len(args.files), "errors": errors}, ensure_ascii=False))
     else:
