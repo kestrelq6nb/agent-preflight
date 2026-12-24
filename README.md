@@ -54,7 +54,7 @@ python preflight.py AGENTS.md src/config.json || exit 2
 ## Example output
 
 ```console
-$ python preflight.py examples/good.json examples/good.py
+$ python preflight.py examples/good.json examples/good.py examples/good.yaml
 ok: 2 file(s) passed preflight
 $ echo $?
 0
@@ -73,6 +73,7 @@ $ python preflight.py --json examples/bad.json
 ```bash
 python preflight.py examples/good.json examples/good.py   # exit 0
 python preflight.py examples/bad.json                     # exit 2, invalid JSON
+python preflight.py examples/bad.yaml                     # exit 2, invalid YAML
 python preflight.py --dir tests --json                    # exit 0, checked=1
 ```
 
