@@ -4,6 +4,8 @@
 
 - Validate `.yaml` and `.yml` files with `yaml.safe_load` when PyYAML is installed (skip gracefully otherwise); update pre-commit hook regex and docs.
 - Add 1 unit test (24 Python tests + 5 Node tests total).
+- CI matrix tests Python 3.10–3.13; fall back to `tomli` on Python 3.10 so broken TOML fails loud on every supported version.
+- Add issue templates (bug report, feature request) and a pull request template.
 
 ## 0.5.6
 
