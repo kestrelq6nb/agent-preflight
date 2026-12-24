@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.1
 
 - Added `pyproject.toml` so the package installs with `pip install .` / `pipx install .` and exposes the `agent-preflight` console script; wheel build verified.
 - README: added CI and Pages badges plus links to the live demo and docs site.
