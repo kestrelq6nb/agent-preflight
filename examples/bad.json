@@ -1,0 +1,4 @@
+{
+  "task": "refactor-parser",
+  "inputs": ["src/parser.py",],
+}

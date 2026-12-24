@@ -1,0 +1,39 @@
+# Changelog
+
+## 0.5.0
+
+- Added `--dir DIR --json` to recursively check every supported file
+  (`.py`, `.json`, `.jsonl`, `.toml`) under a directory, skipping `.git`,
+  `__pycache__`, `node_modules`, and hidden directories.
+- Added 2 unit tests for directory mode (15 Python tests + 5 Node tests total).
+
+## 0.4.0
+
+- Added `.jsonl` per-line JSON validation (reports the first broken line number).
+- Added `.toml` validation via stdlib `tomllib` (skipped cleanly on Python < 3.11).
+- Pre-commit hook now also covers staged `.jsonl` and `.toml` files.
+- Added 4 unit tests for JSONL/TOML (13 Python tests total).
+
+## 0.3.1
+
+- Upgraded `docs/demo.html` to a real in-browser checker driven by `docs/preflight_web.js`
+  (JSON parse, Python bracket/string balance, `--max-bytes` UTF-8 byte length).
+- Added 5 Node built-in tests (`tests/test_preflight_web.js`) and wired them into CI.
+- Added `README.zh-CN.md` and linked it from the English README and Pages landing page.
+
+## 0.3.0
+
+- Added `--install-hook` to install a git pre-commit hook checking staged `.py`/`.json` files.
+- Added unit test for hook installation (9 tests total).
+
+## 0.2.0
+
+- Added `--json` machine-readable output (`{"ok": bool, "checked": int, "errors": [...]}`).
+- Added `docs/index.html` landing page and a GitHub Pages deployment workflow.
+- Added unit test for JSON error reporting (8 tests total).
+
+## 0.1.0
+
+- Initial `preflight.py` with fail-loud checks for missing files, unreadable files,
+  invalid UTF-8, Python syntax errors, JSON syntax errors, and `--max-bytes`.
+- 7 unit tests, CI workflow, MIT license.

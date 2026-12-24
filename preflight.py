@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Fail-loud preflight checks for coding-agent file tasks.
+
+Usage:
+    python preflight.py FILE [FILE ...]
+    python preflight.py --max-bytes 200000 FILE [FILE ...]
+    python preflight.py --dir src/ --json
+    python preflight.py --install-hook
+
+Checks: file exists and is readable, valid UTF-8, and (by extension)
+.py syntax, .json parse, .jsonl per-line parse, .toml parse.
+
+Exit codes:
+    0  all files exist, decode as UTF-8, and parse according to extension
+    2  one or more checks failed (each failure printed to stderr)
+"""
+import argparse
+import ast
+import json
+import os
+import stat
+import sys
+
+CHECK_EXTS = (".py", ".json", ".jsonl", ".toml")
+SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv", ".mypy_cache", ".pytest_cache"}
+
+
+def check_file(path, max_bytes=None):
+    """Return a list of error strings for a single file (empty means pass)."""
+    errors = []
+    if not os.path.isfile(path):
+        return ["error: cannot read %s: file does not exist" % path]
+    if max_bytes is not None:
+        size = os.path.getsize(path)
+        if size > max_bytes:
+            errors.append("error: %s: %d bytes exceeds limit %d" % (path, size, max_bytes))
+    try:
+        with open(path, "rb") as handle:
+            raw = handle.read()
+    except OSError as exc:
+        return ["error: cannot read %s: %s" % (path, exc)]
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        return ["error: %s: invalid UTF-8 at byte %d" % (path, exc.start)]
+    ext = os.path.splitext(path)[1].lower()
+    if ext == ".py":
+        try:
+            ast.parse(text, filename=path)
+        except SyntaxError as exc:
+            errors.append("error: %s: syntax error at line %d: %s" % (path, exc.lineno, exc.msg))
+    elif ext == ".json":
+        try:
+            json.loads(text)
+        except json.JSONDecodeError as exc:
+            errors.append("error: %s: invalid JSON at line %d: %s" % (path, exc.lineno, exc.msg))
+    elif ext == ".jsonl":
+        for lineno, line in enumerate(text.splitlines(), 1):
+            if not line.strip():
+                continue
+            try:
+                json.loads(line)
+            except json.JSONDecodeError as exc:
+                errors.append("error: %s: invalid JSONL at line %d: %s" % (path, lineno, exc.msg))
+                break
+    elif ext == ".toml":
+        try:
+            import tomllib
+        except ImportError:
+            tomllib = None
+        if tomllib is not None:
+            try:
+                tomllib.loads(text)
+            except tomllib.TOMLDecodeError as exc:
+                errors.append("error: %s: invalid TOML: %s" % (path, exc))
+    return errors
+
+
+HOOK_TEMPLATE = """#!/usr/bin/env sh
+# Installed by preflight.py --install-hook
+set -e
+FILES=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\\.(py|json|jsonl|toml)$' || true)
+if [ -n "$FILES" ]; then
+    python3 preflight.py $FILES
+fi
+"""
+
+
+def install_hook():
+    """Install a pre-commit hook that runs preflight on staged .py/.json files."""
+    git_dir = os.environ.get("GIT_DIR")
+    if git_dir is None and os.path.isdir(".git"):
+        git_dir = ".git"
+    if git_dir is None:
+        print("error: not inside a git work tree", file=sys.stderr)
+        return 2
+    hook_path = os.path.join(git_dir, "hooks", "pre-commit")
+    os.makedirs(os.path.dirname(hook_path), exist_ok=True)
+    with open(hook_path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(HOOK_TEMPLATE)
+    os.chmod(hook_path, os.stat(hook_path).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    print("ok: installed %s" % hook_path)
+    return 0
+
+
+def collect_files(root):
+    """Return sorted supported files under root, skipping generated/cache dirs."""
+    found = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS and not d.startswith("."))
+        for name in sorted(filenames):
+            if name.lower().endswith(CHECK_EXTS):
+                found.append(os.path.join(dirpath, name))
+    return found
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Fail-loud preflight for coding-agent file tasks")
+    parser.add_argument("--max-bytes", type=int, default=None, help="reject files larger than N bytes")
+    parser.add_argument("--json", action="store_true", help="emit machine-readable JSON results")
+    parser.add_argument("--dir", metavar="DIR", default=None, help="check all supported files under DIR recursively")
+    parser.add_argument("--install-hook", action="store_true", help="install a git pre-commit hook")
+    parser.add_argument("files", nargs="*", help="files to verify")
+    args = parser.parse_args(argv)
+    if args.install_hook:
+        return install_hook()
+    if args.dir is not None:
+        if not os.path.isdir(args.dir):
+            print("error: cannot read directory %s: not a directory" % args.dir, file=sys.stderr)
+            return 2
+        args.files = collect_files(args.dir)
+        if not args.files:
+            print("error: no supported files under %s" % args.dir, file=sys.stderr)
+            return 2
+    if not args.files:
+        parser.error("provide at least one FILE, --dir DIR, or --install-hook")
+    errors = []
+    for path in args.files:
+        errors.extend(check_file(path, args.max_bytes))
+    if args.json:
+        print(json.dumps({"ok": not errors, "checked": len(args.files), "errors": errors}, ensure_ascii=False))
+    else:
+        for line in errors:
+            print(line, file=sys.stderr)
+        if not errors:
+            print("ok: %d file(s) passed preflight" % len(args.files))
+    return 2 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

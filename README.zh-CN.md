@@ -1,0 +1,57 @@
+# agent-preflight
+
+给编码 Agent 用的极简「先失败、再推理」输入预检工具。
+
+大多数编码 Agent 的失败不是模型不够聪明：文件读不出来、UTF-8 被截断、JSON 少一个括号、Python 语法出错，这些内容会悄悄变成空上下文，Agent 只能继续猜。`preflight.py` 在调用模型之前直接报出具体错误并退出，把「静默猜测」变成「立刻可见的失败」。
+
+## 快速开始
+
+```bash
+python preflight.py README.md tests/test_preflight.py
+python preflight.py --max-bytes 200000 config.json
+python preflight.py --dir src/ --json           # 递归校验目录下全部支持格式
+python preflight.py --json README.md tests/test_preflight.py
+python preflight.py --install-hook     # 安装 git pre-commit 钩子，仅校验暂存的 .py/.json
+```
+
+退出码：`0` 表示全部通过；`2` 表示存在失败项（默认在 stderr 打印逐条错误，加 `--json` 时 stdout 输出结构化结果）。
+
+## 检查项
+
+| 条件 | 结果 |
+|---|---|
+| 文件不存在或不可读 | `error: cannot read <path>: ...`，退出 `2` |
+| 非法 UTF-8 | `error: <path>: invalid UTF-8 at byte N`，退出 `2` |
+| `.py` 语法错误 | `error: <path>: syntax error at line N: ...`，退出 `2` |
+| `.json` 解析错误 | `error: <path>: invalid JSON at line N: ...`，退出 `2` |
+| `.jsonl` 某行截断 | `error: <path>: invalid JSONL at line N: ...`，退出 `2` |
+| `.toml` 解析错误 | `error: <path>: invalid TOML: ...`，退出 `2` |
+| 超过 `--max-bytes` | `error: <path>: N bytes exceeds limit M`，退出 `2` |
+
+## 示例
+
+```bash
+python preflight.py examples/good.json examples/good.py   # 退出 0
+python preflight.py examples/bad.json                     # 退出 2，非法 JSON
+python preflight.py --dir tests --json                    # 退出 0，checked=1
+```
+
+装了 `--install-hook` 之后，暂存的 `.py`、`.json`、`.jsonl` 与 `.toml` 会在提交前自动跑同一套检查，损坏的输入不会进入 Agent 上下文或提交历史。
+
+## 浏览器演示
+
+打开 `docs/demo.html`（也通过 GitHub Pages 发布）即可在浏览器中粘贴文件名与正文运行同样规则，实现见 `docs/preflight_web.js`。
+
+## 测试
+
+```bash
+python -m unittest discover -s tests -v
+node --test tests/test_preflight_web.js
+```
+
+贡献清单见 [CONTRIBUTING.md](CONTRIBUTING.md)，英文说明见 [README.md](README.md)。
+安全报告见 [SECURITY.md](SECURITY.md)，引用元数据见 [CITATION.cff](CITATION.cff)。
+
+## 许可证
+
+MIT

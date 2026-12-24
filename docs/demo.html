@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>agent-preflight — interactive demo</title>
+  <style>
+    body { font: 15px/1.6 system-ui, sans-serif; max-width: 48rem; margin: 3rem auto; padding: 0 1.5rem; color: #24292f; }
+    input, textarea { font: 13px/1.5 ui-monospace, monospace; padding: .6rem .75rem; border: 1px solid #d0d7de; border-radius: 6px; }
+    input { width: 14rem; }
+    textarea { width: 100%; height: 10rem; box-sizing: border-box; margin-top: .75rem; }
+    button { margin-top: .75rem; padding: .5rem 1rem; border: 0; border-radius: 6px; background: #1f883d; color: #fff; font-weight: 600; cursor: pointer; }
+    pre { background: #0d1117; color: #e6edf3; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+    .note { color: #57606a; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <h1>agent-preflight demo</h1>
+  <p>Paste a filename and its contents to run the same rules as <code>preflight.py --json</code> in your browser.</p>
+  <div>
+    <input id="name" value="config.json" aria-label="filename">
+    <input id="maxbytes" type="number" min="1" placeholder="max bytes (optional)" aria-label="max bytes">
+  </div>
+  <textarea id="content" aria-label="file content">{"ok": true, "files": ["README.md", "preflight.py"]}</textarea>
+  <div><button id="run">Run preflight --json</button></div>
+  <pre id="out">Click Run to see the structured output.</pre>
+  <p class="note">JSON uses the browser parser; Python checks bracket balance and string termination (a lightweight preview — run <code>preflight.py</code> for full <code>ast.parse</code>).</p>
+  <p><a href="index.html">← Back to project page</a></p>
+  <script src="preflight_web.js"></script>
+  <script>
+    document.getElementById('run').onclick = () => {
+      const name = document.getElementById('name').value.trim() || 'untitled.txt';
+      const text = document.getElementById('content').value;
+      const max = parseInt(document.getElementById('maxbytes').value, 10) || null;
+      const result = checkContent(name, text, max);
+      document.getElementById('out').textContent =
+        JSON.stringify(result, null, 2) + '\n\nexit code: ' + (result.ok ? 0 : 2);
+    };
+  </script>
+</body>
+</html>

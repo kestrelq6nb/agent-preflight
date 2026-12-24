@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>agent-preflight — fail-loud checks for coding agents</title>
+  <style>
+    body { font: 16px/1.6 system-ui, sans-serif; max-width: 44rem; margin: 4rem auto; padding: 0 1.5rem; color: #24292f; }
+    h1 { font-size: 2rem; margin-bottom: .25rem; }
+    code, pre { background: #f6f8fa; border-radius: 6px; }
+    pre { padding: 1rem; overflow-x: auto; }
+    code { padding: .1rem .3rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #d0d7de; padding: .5rem .75rem; text-align: left; }
+    a { color: #0969da; }
+  </style>
+</head>
+<body>
+  <h1>agent-preflight</h1>
+  <p>A tiny fail-loud preflight checker for coding-agent file tasks.</p>
+  <p>Most coding-agent failures are not model failures: an unreadable file, a truncated UTF-8
+  stream, or invalid JSON silently becomes empty context, and the agent keeps guessing.
+  <code>preflight.py</code> stops the run with a concrete error instead.</p>
+  <pre>python preflight.py README.md tests/test_preflight.py
+python preflight.py --json config.json
+python preflight.py --install-hook</pre>
+  <table>
+    <tr><th>Condition</th><th>Result</th></tr>
+    <tr><td>File missing or unreadable</td><td><code>error: cannot read ...</code>, exit 2</td></tr>
+    <tr><td>Invalid UTF-8</td><td><code>error: ... invalid UTF-8 at byte N</code>, exit 2</td></tr>
+    <tr><td><code>.py</code> syntax error</td><td><code>error: ... syntax error at line N</code>, exit 2</td></tr>
+    <tr><td><code>.json</code> parse error</td><td><code>error: ... invalid JSON at line N</code>, exit 2</td></tr>
+    <tr><td>Size over <code>--max-bytes</code></td><td><code>error: ... exceeds limit</code>, exit 2</td></tr>
+  </table>
+  <p><code>--install-hook</code> adds a git pre-commit hook that runs the same checks on staged <code>.py</code> and <code>.json</code> files.</p>
+  <p>Source, tests and CI: <a href="../">repository root</a> · <a href="../README.zh-CN.md">中文说明</a> · MIT License.</p>
+</body>
+</html>

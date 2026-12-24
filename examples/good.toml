@@ -1,0 +1,5 @@
+name = "agent-preflight"
+strict = true
+
+[limits]
+max_bytes = 200000

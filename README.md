@@ -1,0 +1,64 @@
+# agent-preflight
+
+A tiny fail-loud preflight checker for coding-agent file tasks.
+
+[中文说明](README.zh-CN.md)
+
+Most coding-agent failures are not model failures: an unreadable file, a truncated
+UTF-8 stream, or invalid JSON silently becomes empty context, and the agent
+keeps guessing. `preflight.py` stops the run with a concrete error instead.
+
+## Quickstart
+
+```bash
+python preflight.py README.md tests/test_preflight.py
+python preflight.py --max-bytes 200000 config.json
+python preflight.py --dir src/ --json           # walk a directory recursively
+python preflight.py --json README.md tests/test_preflight.py
+python preflight.py --install-hook     # git pre-commit hook for staged .py/.json
+```
+
+Exit codes: `0` when every file passes, `2` when any check fails (human-readable details on stderr, or a JSON object on stdout with `--json`).
+
+## Checks
+
+| Condition | Result |
+|---|---|
+| File missing or unreadable | `error: cannot read <path>: ...`, exit `2` |
+| Invalid UTF-8 | `error: <path>: invalid UTF-8 at byte N`, exit `2` |
+| `.py` syntax error | `error: <path>: syntax error at line N: ...`, exit `2` |
+| `.json` parse error | `error: <path>: invalid JSON at line N: ...`, exit `2` |
+| `.jsonl` truncated line | `error: <path>: invalid JSONL at line N: ...`, exit `2` |
+| `.toml` parse error | `error: <path>: invalid TOML: ...`, exit `2` |
+| Size over `--max-bytes` | `error: <path>: N bytes exceeds limit M`, exit `2` |
+
+## Examples
+
+```bash
+python preflight.py examples/good.json examples/good.py   # exit 0
+python preflight.py examples/bad.json                     # exit 2, invalid JSON
+python preflight.py --dir tests --json                    # exit 0, checked=1
+```
+
+The optional pre-commit hook runs the same checks on staged `.py`, `.json`,
+`.jsonl` and `.toml` files, so malformed input never reaches your agent or your commit history.
+
+## Interactive demo
+
+Open `docs/demo.html` (also published via GitHub Pages) to run the same rules
+in the browser against pasted file contents. See `docs/preflight_web.js` and
+`tests/test_preflight_web.js`.
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -v
+node --test tests/test_preflight_web.js
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution checklist.
+Security reports: [SECURITY.md](SECURITY.md). Citation metadata: [CITATION.cff](CITATION.cff).
+
+## License
+
+MIT

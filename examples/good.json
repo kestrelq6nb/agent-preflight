@@ -1,0 +1,5 @@
+{
+  "task": "refactor-parser",
+  "inputs": ["src/parser.py", "tests/test_parser.py"],
+  "max_bytes": 200000
+}

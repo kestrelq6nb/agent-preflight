@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+title: agent-preflight
+message: Fail-loud preflight checks for coding-agent file tasks
+type: software
+authors:
+  - name: kestrelq6nb
+version: 0.5.0
+license: MIT
+repository-code: https://github.com/kestrelq6nb/agent-preflight
+keywords:
+  - coding-agents
+  - preflight
+  - fail-loud
+  - utf-8
+  - json
+  - jsonl
+  - toml
