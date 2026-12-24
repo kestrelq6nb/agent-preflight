@@ -10,7 +10,7 @@ Usage:
     git diff --cached --name-only -z | python preflight.py --stdin -z
 
 Checks: file exists and is readable, valid UTF-8, and (by extension)
-.py syntax, .json parse, .jsonl per-line parse, .toml parse.
+.py syntax, .json parse, .jsonl per-line parse, .toml parse, .yaml/.yml parse.
 
 Exit codes:
     0  all files exist, decode as UTF-8, and parse according to extension
@@ -24,7 +24,7 @@ import stat
 import subprocess
 import sys
 
-CHECK_EXTS = (".py", ".json", ".jsonl", ".toml")
+CHECK_EXTS = (".py", ".json", ".jsonl", ".toml", ".yaml", ".yml")
 SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv", ".mypy_cache", ".pytest_cache"}
 
 
@@ -76,6 +76,16 @@ def check_file(path, max_bytes=None):
                 tomllib.loads(text)
             except tomllib.TOMLDecodeError as exc:
                 errors.append("error: %s: invalid TOML: %s" % (path, exc))
+    elif ext in (".yaml", ".yml"):
+        try:
+            import yaml
+        except ImportError:
+            yaml = None
+        if yaml is not None:
+            try:
+                yaml.safe_load(text)
+            except yaml.YAMLError as exc:
+                errors.append("error: %s: invalid YAML: %s" % (path, exc))
     return errors
 
 
@@ -83,7 +93,7 @@ HOOK_TEMPLATE = """#!/usr/bin/env sh
 # Installed by preflight.py --install-hook
 set -e
 ROOT=$(git rev-parse --show-toplevel)
-FILES=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\\.(py|json|jsonl|toml)$' || true)
+FILES=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\\.(py|json|jsonl|toml|yaml|yml)$' || true)
 if [ -n "$FILES" ]; then
     if command -v python3 >/dev/null 2>&1; then
         PY=python3
