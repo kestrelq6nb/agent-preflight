@@ -99,6 +99,18 @@ For agent-CLI hook recipes (Claude Code, Codex CLI, Cursor) and the three silent
 failure patterns this tool guards against, read
 [docs/fail-loud-patterns.md](docs/fail-loud-patterns.md).
 
+## GitHub Action
+
+Gate pull requests in any repository with the composite action in `action.yml`:
+
+```yaml
+- uses: kestrelq6nb/agent-preflight@v0.6.0
+  with:
+    paths: "AGENTS.md docs/ .github/workflows/ci.yml"
+```
+
+See [docs/reusable-action.md](docs/reusable-action.md) for the full workflow.
+
 ## Tests
 
 ```bash
