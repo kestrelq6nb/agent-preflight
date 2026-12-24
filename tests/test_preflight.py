@@ -322,6 +322,18 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(len(errs), 1)
         self.assertIn("invalid YAML", errs[0])
 
+    @unittest.skipUnless(importlib.util.find_spec("yaml"), "PyYAML not installed")
+    def test_composite_action_valid(self):
+        import yaml
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        action = os.path.join(root, "action.yml")
+        self.assertEqual(check_file(action), [])
+        with open(action, encoding="utf-8") as h:
+            data = yaml.safe_load(h)
+        self.assertEqual(data["runs"]["using"], "composite")
+        self.assertIn("paths", data["inputs"])
+        self.assertTrue(any("preflight.py" in s.get("run", "") for s in data["runs"]["steps"]))
+
 
 if __name__ == "__main__":
     unittest.main()
