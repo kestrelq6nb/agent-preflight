@@ -6,6 +6,7 @@ Usage:
     python preflight.py --max-bytes 200000 FILE [FILE ...]
     python preflight.py --dir src/ --json
     python preflight.py --install-hook
+    python preflight.py --staged --json
 
 Checks: file exists and is readable, valid UTF-8, and (by extension)
 .py syntax, .json parse, .jsonl per-line parse, .toml parse.
@@ -19,6 +20,7 @@ import ast
 import json
 import os
 import stat
+import subprocess
 import sys
 
 CHECK_EXTS = (".py", ".json", ".jsonl", ".toml")
@@ -126,10 +128,44 @@ def main(argv=None):
     parser.add_argument("--json", action="store_true", help="emit machine-readable JSON results")
     parser.add_argument("--dir", metavar="DIR", default=None, help="check all supported files under DIR recursively")
     parser.add_argument("--install-hook", action="store_true", help="install a git pre-commit hook")
+    parser.add_argument("--staged", action="store_true", help="check staged git files (respects --diff-filter=ACMR)")
     parser.add_argument("files", nargs="*", help="files to verify")
     args = parser.parse_args(argv)
     if args.install_hook:
         return install_hook()
+    if args.staged:
+        try:
+            top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=False)
+        except OSError as exc:
+            print("error: git not available: %s" % exc, file=sys.stderr)
+            return 2
+        if top.returncode != 0:
+            print("error: not inside a git work tree", file=sys.stderr)
+            return 2
+        root_dir = top.stdout.strip()
+        diff = subprocess.run(
+            ["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"],
+            cwd=root_dir, capture_output=True, text=True, check=False,
+        )
+        if diff.returncode != 0:
+            print("error: git diff --cached failed", file=sys.stderr)
+            return 2
+        staged = []
+        for rel in diff.stdout.split("\0"):
+            if rel and rel.lower().endswith(CHECK_EXTS):
+                staged.append(os.path.join(root_dir, rel))
+        args.files = staged
+        errors = []
+        for path in args.files:
+            errors.extend(check_file(path, args.max_bytes))
+        if args.json:
+            print(json.dumps({"ok": not errors, "checked": len(args.files), "errors": errors}, ensure_ascii=False))
+        else:
+            for line in errors:
+                print(line, file=sys.stderr)
+            if not errors:
+                print("ok: %d staged file(s) passed preflight" % len(args.files))
+        return 2 if errors else 0
     if args.dir is not None:
         if not os.path.isdir(args.dir):
             print("error: cannot read directory %s: not a directory" % args.dir, file=sys.stderr)

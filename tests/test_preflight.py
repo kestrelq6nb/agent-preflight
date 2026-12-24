@@ -165,5 +165,76 @@ class PreflightTests(unittest.TestCase):
             self.assertIn("preflight.py", handle.read())
 
 
+
+    def test_staged_checks_only_staged_supported_files(self):
+        import subprocess
+        repo = os.path.join(self.dir, "repo")
+        os.makedirs(repo)
+        def git(*args):
+            return subprocess.run(["git", "-C", repo] + list(args), capture_output=True, text=True, check=True)
+        git("init")
+        git("config", "user.email", "t@example.com")
+        git("config", "user.name", "T")
+        with open(os.path.join(repo, "keep.py"), "w", encoding="utf-8") as h:
+            h.write("x = 1\n")
+        git("add", "keep.py")
+        with open(os.path.join(repo, "broken.py"), "w", encoding="utf-8") as h:
+            h.write("def (\n")
+        with open(os.path.join(repo, "note.md"), "w", encoding="utf-8") as h:
+            h.write("not checked\n")
+        git("add", "broken.py", "note.md")
+        oldcwd = os.getcwd()
+        try:
+            os.chdir(repo)
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                code = main(["--staged"])
+        finally:
+            os.chdir(oldcwd)
+        self.assertEqual(code, 2)
+        self.assertIn("broken.py", err.getvalue())
+        self.assertNotIn("note.md", err.getvalue())
+        self.assertNotIn("keep.py", err.getvalue())
+
+    def test_staged_clean_repo_returns_zero_and_json_count(self):
+        import subprocess
+        repo = os.path.join(self.dir, "repo2")
+        os.makedirs(repo)
+        subprocess.run(["git", "-C", repo, "init"], capture_output=True, check=True)
+        oldcwd = os.getcwd()
+        try:
+            os.chdir(repo)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = main(["--staged", "--json"])
+        finally:
+            os.chdir(oldcwd)
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out.getvalue()), {"ok": True, "checked": 0, "errors": []})
+
+    def test_staged_outside_git_fails_loud(self):
+        oldcwd = os.getcwd()
+        try:
+            os.chdir(self.dir)
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                code = main(["--staged"])
+        finally:
+            os.chdir(oldcwd)
+        self.assertEqual(code, 2)
+        self.assertIn("git", err.getvalue().lower())
+
+
+
+    def test_examples_github_actions_uses_explicit_paths(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        path = os.path.join(root, "examples", "github-actions.yml")
+        self.assertTrue(os.path.isfile(path))
+        with open(path, encoding="utf-8") as h:
+            text = h.read()
+        self.assertIn("preflight.py --dir", text)
+        self.assertNotIn("--staged", text)
+
+
 if __name__ == "__main__":
     unittest.main()

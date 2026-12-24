@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.3
+
+- Add `--staged` to check only git staged `.py`/`.json`/`.jsonl`/`.toml` files (`git diff --cached --diff-filter=ACMR`), exiting 0 when nothing is staged and 2 outside a git work tree.
+- Document `--staged` vs CI `--dir` usage in both READMEs.
+
+
 ## 0.5.2
 
 - Installed pre-commit hook now resolves the git root via `git rev-parse --show-toplevel` and falls back from `python3` to `python`, so it works from subdirectories and on Windows/git-bash.

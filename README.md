@@ -21,6 +21,7 @@ python preflight.py --max-bytes 200000 config.json
 python preflight.py --dir src/ --json           # walk a directory recursively
 python preflight.py --json README.md tests/test_preflight.py
 python preflight.py --install-hook     # git pre-commit hook for staged .py/.json/.jsonl/.toml
+python preflight.py --staged           # check staged supported files now (exit 0 when nothing is staged)
 ```
 
 Exit codes: `0` when every file passes, `2` when any check fails (human-readable details on stderr, or a JSON object on stdout with `--json`).
@@ -72,6 +73,11 @@ python preflight.py examples/good.json examples/good.py   # exit 0
 python preflight.py examples/bad.json                     # exit 2, invalid JSON
 python preflight.py --dir tests --json                    # exit 0, checked=1
 ```
+
+`--staged` reads `git diff --cached --name-only --diff-filter=ACMR` inside the repository
+and checks only staged `.py`, `.json`, `.jsonl`, and `.toml` files. Outside a git work tree it
+exits `2` with an error on stderr instead of passing silently. Note that a fresh CI checkout
+has an empty index, so in CI prefer `--dir src` or pass changed files from `git diff` explicitly.
 
 The optional pre-commit hook runs the same checks on staged `.py`, `.json`,
 `.jsonl` and `.toml` files, so malformed input never reaches your agent or your commit history.

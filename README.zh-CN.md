@@ -13,6 +13,7 @@ python preflight.py README.md tests/test_preflight.py
 python preflight.py --max-bytes 200000 config.json
 python preflight.py --dir src/ --json           # 递归校验目录下全部支持格式
 python preflight.py --json README.md tests/test_preflight.py
+python preflight.py --staged            # 只检查当前暂存区的 .py/.json/.jsonl/.toml
 python preflight.py --install-hook     # 安装 git pre-commit 钩子，校验暂存的 .py/.json/.jsonl/.toml
 ```
 
