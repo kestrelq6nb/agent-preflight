@@ -16,13 +16,15 @@
   </style>
 </head>
 <body>
-  <h1>agent-preflight</h1>
+  <h1>agent-preflight <small style="font-size:.85rem;color:#57606a">v0.5.4</small></h1>
   <p>A tiny fail-loud preflight checker for coding-agent file tasks.</p>
   <p>Most coding-agent failures are not model failures: an unreadable file, a truncated UTF-8
   stream, or invalid JSON silently becomes empty context, and the agent keeps guessing.
   <code>preflight.py</code> stops the run with a concrete error instead.</p>
   <pre>python preflight.py README.md tests/test_preflight.py
 python preflight.py --json config.json
+python preflight.py --dir src/ --json
+python preflight.py --staged            # staged git files only
 python preflight.py --install-hook</pre>
   <h2>Install</h2>
   <pre>pip install .        # or: pipx install .
@@ -35,7 +37,8 @@ agent-preflight README.md tests/test_preflight.py</pre>
     <tr><td><code>.json</code> parse error</td><td><code>error: ... invalid JSON at line N</code>, exit 2</td></tr>
     <tr><td>Size over <code>--max-bytes</code></td><td><code>error: ... exceeds limit</code>, exit 2</td></tr>
   </table>
-  <p><code>--install-hook</code> adds a git pre-commit hook that runs the same checks on staged <code>.py</code>, <code>.json</code>, <code>.jsonl</code> and <code>.toml</code> files.</p>
-  <p>Source, tests and CI: <a href="../">repository root</a> · <a href="../README.zh-CN.md">中文说明</a> · MIT License.</p>
+  <p><code>--install-hook</code> adds a git pre-commit hook that runs the same checks on staged <code>.py</code>, <code>.json</code>, <code>.jsonl</code> and <code>.toml</code> files. <code>--staged</code> runs that check once now (empty index exits 0; outside a git work tree it fails loud with exit 2).</p>
+  <p>In CI a fresh checkout has an empty git index, so prefer <code>--dir</code> or explicit paths; see <a href="../examples/github-actions.yml">examples/github-actions.yml</a>.</p>
+  <p>Source, tests and CI: <a href="../">repository root</a> · <a href="../README.zh-CN.md">中文说明</a> · <a href="../releases/tag/v0.5.4">v0.5.4 release</a> · MIT License.</p>
 </body>
 </html>
