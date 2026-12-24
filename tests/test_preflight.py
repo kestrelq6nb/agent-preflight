@@ -138,14 +138,21 @@ class PreflightTests(unittest.TestCase):
         with open(os.path.join(root, "b.toml"), "w", encoding="utf-8") as h:
             h.write('k = "v"\n')
         with open(os.path.join(root, "notes.md"), "w", encoding="utf-8") as h:
-            h.write("ignore me\n")
+            h.write("[ok](a.py)\n")
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             code = main(["--dir", root, "--json"])
         self.assertEqual(code, 0)
         payload = json.loads(out.getvalue())
         self.assertTrue(payload["ok"])
-        self.assertEqual(payload["checked"], 2)
+        self.assertEqual(payload["checked"], 3)
+        with open(os.path.join(root, "notes.md"), "w", encoding="utf-8") as h:
+            h.write("[broken](missing.md)\n")
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            code = main(["--dir", root, "--check-links"])
+        self.assertEqual(code, 2)
+        self.assertIn("broken local link", err.getvalue())
 
     def test_install_hook_writes_executable_script(self):
         git_dir = os.path.join(self.dir, ".git")
