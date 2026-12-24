@@ -7,6 +7,7 @@ Usage:
     python preflight.py --dir src/ --json
     python preflight.py --install-hook
     python preflight.py --staged --json
+    git diff --cached --name-only -z | python preflight.py --stdin -z
 
 Checks: file exists and is readable, valid UTF-8, and (by extension)
 .py syntax, .json parse, .jsonl per-line parse, .toml parse.
@@ -129,10 +130,22 @@ def main(argv=None):
     parser.add_argument("--dir", metavar="DIR", default=None, help="check all supported files under DIR recursively")
     parser.add_argument("--install-hook", action="store_true", help="install a git pre-commit hook")
     parser.add_argument("--staged", action="store_true", help="check staged git files (respects --diff-filter=ACMR)")
+    parser.add_argument("--stdin", action="store_true", help="read file paths from stdin (newline-separated, or NUL with -z)")
+    parser.add_argument("-z", "--null", action="store_true", help="NUL-separated paths for --stdin")
     parser.add_argument("files", nargs="*", help="files to verify")
     args = parser.parse_args(argv)
     if args.install_hook:
         return install_hook()
+    if args.stdin or args.null:
+        raw = sys.stdin.buffer.read().decode("utf-8", errors="replace")
+        sep = "\0" if args.null else "\n"
+        args.files = [p.rstrip("\r") for p in raw.split(sep) if p and p.strip()]
+        if not args.files:
+            if args.json:
+                print(json.dumps({"ok": True, "checked": 0, "errors": []}, ensure_ascii=False))
+            else:
+                print("ok: 0 file(s) passed preflight")
+            return 0
     if args.staged:
         try:
             top = subprocess.run(
