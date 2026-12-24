@@ -88,6 +88,10 @@ Open `docs/demo.html` (also published via GitHub Pages) to run the same rules
 in the browser against pasted file contents. See `docs/preflight_web.js` and
 `tests/test_preflight_web.js`.
 
+For agent-CLI hook recipes (Claude Code, Codex CLI, Cursor) and the three silent
+failure patterns this tool guards against, read
+[docs/fail-loud-patterns.md](docs/fail-loud-patterns.md).
+
 ## Tests
 
 ```bash
