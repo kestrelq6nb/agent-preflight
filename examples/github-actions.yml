@@ -15,3 +15,12 @@ jobs:
       # Fresh CI checkout has an empty git index, so pass paths or --dir explicitly.
       - name: Check repository supported files
         run: python preflight.py --dir .
+
+  # Alternative: use the composite action directly.
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: kestrelq6nb/agent-preflight@v0.6.0
+        with:
+          paths: "AGENTS.md docs/ .github/workflows/preflight.yml"
