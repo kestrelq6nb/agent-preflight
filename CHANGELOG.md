@@ -8,6 +8,7 @@
 - Add issue templates (bug report, feature request) and a pull request template.
 - Add a composite GitHub Action (`action.yml`) with `paths` input, reusable workflow docs, and an example job; 25 Python tests + 5 Node tests total.
 - Add `--check-links` to fail loud on broken local Markdown links in `.md` context files; 26 Python tests + 5 Node tests total.
+- Add zero-dependency MCP stdio server (`mcp_server.py`) exposing `preflight_files`, client setup docs, and handshake/tool-call tests; 27 Python tests + 5 Node tests total.
 
 ## 0.5.6
 
