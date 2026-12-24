@@ -1,0 +1,28 @@
+name: "Agent Preflight"
+description: "Fail loud on broken, truncated, or unreadable context files before coding agents read them"
+author: "kestrelq6nb"
+branding:
+  icon: "shield-alert"
+  color: "amber"
+inputs:
+  paths:
+    description: "Space-separated file or directory paths to check (default: current repo root)"
+    required: false
+    default: "."
+  python-version:
+    description: "Python version used to run preflight.py"
+    required: false
+    default: "3.12"
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+    - name: Install optional validators
+      shell: bash
+      run: python -m pip install --quiet pyyaml tomli
+    - name: Run preflight
+      shell: bash
+      run: python "${{ github.action_path }}/preflight.py" ${{ inputs.paths }}
