@@ -8,7 +8,7 @@ import contextlib
 import io
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from preflight import check_file, main
+from preflight import HOOK_TEMPLATE, check_file, main
 
 
 class PreflightTests(unittest.TestCase):
@@ -102,6 +102,12 @@ class PreflightTests(unittest.TestCase):
     def test_valid_toml_passes(self):
         p = self.write("good.toml", 'name = "demo"\n[section]\nkey = 1\n')
         self.assertEqual(check_file(p), [])
+
+    def test_hook_template_resolves_git_root_and_python_fallback(self):
+        self.assertIn("git rev-parse --show-toplevel", HOOK_TEMPLATE)
+        self.assertIn("command -v python3", HOOK_TEMPLATE)
+        self.assertIn("PY=python", HOOK_TEMPLATE)
+        self.assertIn('cd "$ROOT"', HOOK_TEMPLATE)
 
     def test_dir_mode_checks_supported_files_and_skips_cache_dirs(self):
         root = os.path.join(self.dir, "project")

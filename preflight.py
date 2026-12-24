@@ -79,15 +79,21 @@ def check_file(path, max_bytes=None):
 HOOK_TEMPLATE = """#!/usr/bin/env sh
 # Installed by preflight.py --install-hook
 set -e
+ROOT=$(git rev-parse --show-toplevel)
 FILES=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\\.(py|json|jsonl|toml)$' || true)
 if [ -n "$FILES" ]; then
-    python3 preflight.py $FILES
+    if command -v python3 >/dev/null 2>&1; then
+        PY=python3
+    else
+        PY=python
+    fi
+    (cd "$ROOT" && "$PY" preflight.py $FILES)
 fi
 """
 
 
 def install_hook():
-    """Install a pre-commit hook that runs preflight on staged .py/.json files."""
+    """Install a pre-commit hook that runs preflight on staged supported files."""
     git_dir = os.environ.get("GIT_DIR")
     if git_dir is None and os.path.isdir(".git"):
         git_dir = ".git"

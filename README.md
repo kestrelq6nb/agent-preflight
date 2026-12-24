@@ -20,7 +20,7 @@ python preflight.py README.md tests/test_preflight.py
 python preflight.py --max-bytes 200000 config.json
 python preflight.py --dir src/ --json           # walk a directory recursively
 python preflight.py --json README.md tests/test_preflight.py
-python preflight.py --install-hook     # git pre-commit hook for staged .py/.json
+python preflight.py --install-hook     # git pre-commit hook for staged .py/.json/.jsonl/.toml
 ```
 
 Exit codes: `0` when every file passes, `2` when any check fails (human-readable details on stderr, or a JSON object on stdout with `--json`).

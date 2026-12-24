@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.2
+
+- Installed pre-commit hook now resolves the git root via `git rev-parse --show-toplevel` and falls back from `python3` to `python`, so it works from subdirectories and on Windows/git-bash.
+- Added 1 unit test for the hook template (17 Python tests + 5 Node tests total).
+
 ## 0.5.1
 
 - Added `pyproject.toml` so the package installs with `pip install .` / `pipx install .` and exposes the `agent-preflight` console script; wheel build verified.
