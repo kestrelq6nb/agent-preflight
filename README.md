@@ -14,6 +14,8 @@ keeps guessing. `preflight.py` stops the run with a concrete error instead.
 ## Quickstart
 
 ```bash
+pip install .                          # or: pipx install . ; exposes `agent-preflight`
+agent-preflight README.md tests/test_preflight.py
 python preflight.py README.md tests/test_preflight.py
 python preflight.py --max-bytes 200000 config.json
 python preflight.py --dir src/ --json           # walk a directory recursively

@@ -7,6 +7,8 @@
 ## 快速开始
 
 ```bash
+pip install .                          # 或 pipx install .；安装后可用 `agent-preflight` 命令
+agent-preflight README.md tests/test_preflight.py
 python preflight.py README.md tests/test_preflight.py
 python preflight.py --max-bytes 200000 config.json
 python preflight.py --dir src/ --json           # 递归校验目录下全部支持格式
