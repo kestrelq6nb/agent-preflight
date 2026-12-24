@@ -87,7 +87,8 @@ so any pipeline that produces a file list can be gated without shell word splitt
 An empty input exits `0` with `checked=0`, matching `--staged`.
 
 The optional pre-commit hook runs the same checks on staged `.py`, `.json`,
-`.jsonl`, `.toml`, `.yaml` and `.yml` files, so malformed input never reaches your agent or your commit history.
+`.jsonl`, `.toml`, `.yaml`, `.yml` and `.md` files (including `--check-links` on
+Markdown), so malformed input never reaches your agent or your commit history.
 
 For Markdown context files (`AGENTS.md`, `docs/*.md`), add `--check-links` to
 fail loud on broken relative links, so agents never follow a dead file reference:
