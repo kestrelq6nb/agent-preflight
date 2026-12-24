@@ -16,9 +16,10 @@ python preflight.py --json README.md tests/test_preflight.py
 python preflight.py --staged            # 只检查当前暂存区的 .py/.json/.jsonl/.toml/.yaml/.yml
 python preflight.py --install-hook     # 安装 git pre-commit 钩子，校验暂存的 .py/.json/.jsonl/.toml/.yaml/.yml
 python preflight.py --check-links --sarif preflight.sarif docs/*.md  # 输出 SARIF 2.1.0 供 GitHub 代码扫描上传
+python preflight.py --check-links --markdown summary.md docs/*.md   # 输出 Markdown 摘要供 CI Job Summary 使用
 ```
 
-退出码：`0` 表示全部通过；`2` 表示存在失败项（默认在 stderr 打印逐条错误，加 `--json` 时 stdout 输出结构化结果）。`--sarif PATH` 只写 SARIF 2.1.0 报告，不改变退出码，CI 可同时拦断与上传注解。
+退出码：`0` 表示全部通过；`2` 表示存在失败项（默认在 stderr 打印逐条错误，加 `--json` 时 stdout 输出结构化结果）。`--sarif PATH` 只写 SARIF 2.1.0 报告，不改变退出码，CI 可同时拦断与上传注解。`--markdown PATH` 输出包含状态、检查文件数与错误数的 Markdown 摘要，可追加到 `$GITHUB_STEP_SUMMARY`。
 
 ## 检查项
 
