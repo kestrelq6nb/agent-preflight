@@ -106,6 +106,17 @@ For agent-CLI hook recipes (Claude Code, Codex CLI, Cursor) and the three silent
 failure patterns this tool guards against, read
 [docs/fail-loud-patterns.md](docs/fail-loud-patterns.md).
 
+## MCP server
+
+Let coding agents self-check their own context files through MCP stdio:
+
+```bash
+python mcp_server.py
+```
+
+The zero-dependency server exposes `preflight_files`; see
+[docs/mcp-setup.md](docs/mcp-setup.md) for client configuration and a smoke test.
+
 ## GitHub Action
 
 Gate pull requests in any repository with the composite action in `action.yml`:
