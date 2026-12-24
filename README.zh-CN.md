@@ -28,6 +28,23 @@ python preflight.py --install-hook     # 安装 git pre-commit 钩子，仅校�
 | `.toml` 解析错误 | `error: <path>: invalid TOML: ...`，退出 `2` |
 | 超过 `--max-bytes` | `error: <path>: N bytes exceeds limit M`，退出 `2` |
 
+## 输出示例
+
+```console
+$ python preflight.py examples/good.json examples/good.py
+ok: 2 file(s) passed preflight
+$ echo $?
+0
+
+$ python preflight.py examples/bad.json
+error: examples/bad.json: invalid JSON at line 3: Illegal trailing comma before end of array
+$ echo $?
+2
+
+$ python preflight.py --json examples/bad.json
+{"ok": false, "checked": 1, "errors": ["error: examples/bad.json: invalid JSON at line 3: Illegal trailing comma before end of array"]}
+```
+
 ## 示例
 
 ```bash

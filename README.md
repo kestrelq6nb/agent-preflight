@@ -46,6 +46,23 @@ python preflight.py AGENTS.md src/config.json || exit 2
 | `.toml` parse error | `error: <path>: invalid TOML: ...`, exit `2` |
 | Size over `--max-bytes` | `error: <path>: N bytes exceeds limit M`, exit `2` |
 
+## Example output
+
+```console
+$ python preflight.py examples/good.json examples/good.py
+ok: 2 file(s) passed preflight
+$ echo $?
+0
+
+$ python preflight.py examples/bad.json
+error: examples/bad.json: invalid JSON at line 3: Illegal trailing comma before end of array
+$ echo $?
+2
+
+$ python preflight.py --json examples/bad.json
+{"ok": false, "checked": 1, "errors": ["error: examples/bad.json: invalid JSON at line 3: Illegal trailing comma before end of array"]}
+```
+
 ## Examples
 
 ```bash
