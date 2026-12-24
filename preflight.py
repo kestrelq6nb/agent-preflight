@@ -26,7 +26,7 @@ import subprocess
 import sys
 from urllib.parse import unquote
 
-CHECK_EXTS = (".py", ".json", ".jsonl", ".toml", ".yaml", ".yml")
+CHECK_EXTS = (".py", ".json", ".jsonl", ".toml", ".yaml", ".yml", ".md")
 SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv", ".mypy_cache", ".pytest_cache"}
 MD_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 
@@ -125,14 +125,14 @@ HOOK_TEMPLATE = """#!/usr/bin/env sh
 # Installed by preflight.py --install-hook
 set -e
 ROOT=$(git rev-parse --show-toplevel)
-FILES=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\\.(py|json|jsonl|toml|yaml|yml)$' || true)
+FILES=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\\.(py|json|jsonl|toml|yaml|yml|md)$' || true)
 if [ -n "$FILES" ]; then
     if command -v python3 >/dev/null 2>&1; then
         PY=python3
     else
         PY=python
     fi
-    (cd "$ROOT" && "$PY" preflight.py $FILES)
+    (cd "$ROOT" && "$PY" preflight.py --check-links $FILES)
 fi
 """
 
