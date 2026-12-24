@@ -20,7 +20,7 @@ python preflight.py README.md tests/test_preflight.py
 python preflight.py --max-bytes 200000 config.json
 python preflight.py --dir src/ --json           # walk a directory recursively
 python preflight.py --json README.md tests/test_preflight.py
-python preflight.py --install-hook     # git pre-commit hook for staged .py/.json/.jsonl/.toml
+python preflight.py --install-hook     # git pre-commit hook for staged .py/.json/.jsonl/.toml/.yaml/.yml
 python preflight.py --staged           # check staged supported files now (exit 0 when nothing is staged)
 git diff --cached --name-only -z | python preflight.py --stdin -z  # pipe any file list
 ```
@@ -48,6 +48,7 @@ python preflight.py AGENTS.md src/config.json || exit 2
 | `.json` parse error | `error: <path>: invalid JSON at line N: ...`, exit `2` |
 | `.jsonl` truncated line | `error: <path>: invalid JSONL at line N: ...`, exit `2` |
 | `.toml` parse error | `error: <path>: invalid TOML: ...`, exit `2` |
+| `.yaml`/`.yml` parse error | `error: <path>: invalid YAML: ...`, exit `2` |
 | Size over `--max-bytes` | `error: <path>: N bytes exceeds limit M`, exit `2` |
 
 ## Example output
@@ -76,7 +77,7 @@ python preflight.py --dir tests --json                    # exit 0, checked=1
 ```
 
 `--staged` reads `git diff --cached --name-only --diff-filter=ACMR` inside the repository
-and checks only staged `.py`, `.json`, `.jsonl`, and `.toml` files. Outside a git work tree it
+and checks only staged `.py`, `.json`, `.jsonl`, `.toml`, `.yaml`, and `.yml` files. Outside a git work tree it
 exits `2` with an error on stderr instead of passing silently. Note that a fresh CI checkout
 has an empty index, so in CI prefer `--dir src` or pass changed files from `git diff` explicitly.
 
@@ -85,7 +86,7 @@ so any pipeline that produces a file list can be gated without shell word splitt
 An empty input exits `0` with `checked=0`, matching `--staged`.
 
 The optional pre-commit hook runs the same checks on staged `.py`, `.json`,
-`.jsonl` and `.toml` files, so malformed input never reaches your agent or your commit history.
+`.jsonl`, `.toml`, `.yaml` and `.yml` files, so malformed input never reaches your agent or your commit history.
 
 ## Interactive demo
 
