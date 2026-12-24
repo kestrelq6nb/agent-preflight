@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import os
 import subprocess
@@ -308,6 +309,7 @@ class PreflightTests(unittest.TestCase):
             sys.stdin = old
 
 
+    @unittest.skipUnless(importlib.util.find_spec("yaml"), "PyYAML not installed")
     def test_yaml_valid_and_invalid(self):
         good = os.path.join(self.dir, "good.yml")
         bad = os.path.join(self.dir, "bad.yaml")
