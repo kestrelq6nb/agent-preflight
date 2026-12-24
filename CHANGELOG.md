@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.5
+
+- Add `docs/fail-loud-patterns.md` with three silent-failure patterns and pre-tool hook recipes for Claude Code, Codex CLI and Cursor.
+- Link the new guide from both READMEs.
+
 ## 0.5.4
 
 - Fix `--staged` crashing on Windows non-ASCII repository paths or filenames (git subprocess now decoded with UTF-8 instead of locale GBK, and empty `rev-parse` stdout handled as exit 2).
