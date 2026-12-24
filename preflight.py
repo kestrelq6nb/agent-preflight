@@ -7,6 +7,7 @@ Usage:
     python preflight.py --dir src/ --json
     python preflight.py --install-hook
     python preflight.py --staged --json
+    python preflight.py --dir . --sarif preflight.sarif
     git diff --cached --name-only -z | python preflight.py --stdin -z
 
 Checks: file exists and is readable, valid UTF-8, and (by extension)
@@ -165,11 +166,47 @@ def collect_files(root):
     return found
 
 
+def write_sarif(path, errors):
+    """Write a SARIF 2.1.0 report for GitHub code scanning integration."""
+    results = []
+    for line in errors:
+        msg = line[7:] if line.startswith("error: ") else line
+        uri, sep, detail = msg.partition(": ")
+        results.append({
+            "ruleId": "fail-loud/preflight",
+            "level": "error",
+            "message": {"text": detail.strip() if sep else msg},
+            "locations": [{"physicalLocation": {"artifactLocation": {"uri": uri if sep else ""}}}],
+        })
+    report = {
+        "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [{
+            "tool": {
+                "driver": {
+                    "name": "agent-preflight",
+                    "informationUri": "https://github.com/kestrelq6nb/agent-preflight",
+                    "rules": [{
+                        "id": "fail-loud/preflight",
+                        "shortDescription": {"text": "Context file failed preflight"},
+                        "help": {"text": "Repair readability, UTF-8, syntax, size, or local links before reading this file."},
+                    }],
+                }
+            },
+            "results": results,
+        }],
+    }
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+        json.dump(report, handle, ensure_ascii=False, indent=2)
+        handle.write("\n")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Fail-loud preflight for coding-agent file tasks")
     parser.add_argument("--max-bytes", type=int, default=None, help="reject files larger than N bytes")
     parser.add_argument("--check-links", action="store_true", help="verify local markdown links in .md files")
     parser.add_argument("--json", action="store_true", help="emit machine-readable JSON results")
+    parser.add_argument("--sarif", metavar="PATH", default=None, help="write a SARIF 2.1.0 report to PATH")
     parser.add_argument("--dir", metavar="DIR", default=None, help="check all supported files under DIR recursively")
     parser.add_argument("--install-hook", action="store_true", help="install a git pre-commit hook")
     parser.add_argument("--staged", action="store_true", help="check staged git files (respects --diff-filter=ACMR)")
@@ -179,11 +216,20 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.install_hook:
         return install_hook()
+    if args.sarif and not (args.stdin or args.null or args.staged or args.dir or args.files):
+        write_sarif(args.sarif, [])
+        if args.json:
+            print(json.dumps({"ok": True, "checked": 0, "errors": []}, ensure_ascii=False))
+        else:
+            print("ok: 0 file(s) passed preflight")
+        return 0
     if args.stdin or args.null:
         raw = sys.stdin.buffer.read().decode("utf-8", errors="replace")
         sep = "\0" if args.null else "\n"
         args.files = [p.rstrip("\r") for p in raw.split(sep) if p and p.strip()]
         if not args.files:
+            if args.sarif:
+                write_sarif(args.sarif, [])
             if args.json:
                 print(json.dumps({"ok": True, "checked": 0, "errors": []}, ensure_ascii=False))
             else:
@@ -217,6 +263,8 @@ def main(argv=None):
         errors = []
         for path in args.files:
             errors.extend(check_file(path, args.max_bytes, args.check_links))
+        if args.sarif:
+            write_sarif(args.sarif, errors)
         if args.json:
             print(json.dumps({"ok": not errors, "checked": len(args.files), "errors": errors}, ensure_ascii=False))
         else:
@@ -238,6 +286,8 @@ def main(argv=None):
     errors = []
     for path in args.files:
         errors.extend(check_file(path, args.max_bytes, args.check_links))
+    if args.sarif:
+        write_sarif(args.sarif, errors)
     if args.json:
         print(json.dumps({"ok": not errors, "checked": len(args.files), "errors": errors}, ensure_ascii=False))
     else:
