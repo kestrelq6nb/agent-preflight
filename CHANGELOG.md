@@ -10,6 +10,7 @@
 - Add `--check-links` to fail loud on broken local Markdown links in `.md` context files; 26 Python tests + 5 Node tests total.
 - Add zero-dependency MCP stdio server (`mcp_server.py`) exposing `preflight_files`, client setup docs, and handshake/tool-call tests; 27 Python tests + 5 Node tests total.
 - Include `.md` in supported extensions and run `--check-links` from the installed pre-commit hook; 27 Python tests + 5 Node tests total.
+- Add `--sarif PATH` to emit a SARIF 2.1.0 report for GitHub code scanning, wired into CI with `upload-sarif@v3`; 29 Python tests + 5 Node tests total.
 
 ## 0.5.6
 
