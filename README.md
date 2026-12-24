@@ -1,8 +1,11 @@
 # agent-preflight
 
+[![CI](https://github.com/kestrelq6nb/agent-preflight/actions/workflows/ci.yml/badge.svg)](https://github.com/kestrelq6nb/agent-preflight/actions/workflows/ci.yml)
+[![Pages](https://github.com/kestrelq6nb/agent-preflight/actions/workflows/pages.yml/badge.svg)](https://github.com/kestrelq6nb/agent-preflight/actions/workflows/pages.yml)
+
 A tiny fail-loud preflight checker for coding-agent file tasks.
 
-[中文说明](README.zh-CN.md)
+[中文说明](README.zh-CN.md) · [Live demo](https://kestrelq6nb.github.io/agent-preflight/demo.html) · [Docs](https://kestrelq6nb.github.io/agent-preflight/)
 
 Most coding-agent failures are not model failures: an unreadable file, a truncated
 UTF-8 stream, or invalid JSON silently becomes empty context, and the agent

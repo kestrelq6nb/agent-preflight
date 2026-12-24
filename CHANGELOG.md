@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- README: added CI and Pages badges plus links to the live demo and docs site.
+- Repository topics and homepage URL configured for discoverability.
+
 ## 0.5.0
 
 - Added `--dir DIR --json` to recursively check every supported file
