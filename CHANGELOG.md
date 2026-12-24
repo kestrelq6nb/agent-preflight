@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.6
+
+- Add `--stdin` (and `-z` for NUL-separated paths) so any file-list pipeline can be gated without shell word splitting; empty input exits 0 with `checked=0`.
+- Add 2 unit tests (23 Python tests + 5 Node tests total).
+
 ## 0.5.5
 
 - Add `docs/fail-loud-patterns.md` with three silent-failure patterns and pre-tool hook recipes for Claude Code, Codex CLI and Cursor.
