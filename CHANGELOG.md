@@ -3,6 +3,7 @@
 ## 0.5.1
 
 - Added `pyproject.toml` so the package installs with `pip install .` / `pipx install .` and exposes the `agent-preflight` console script; wheel build verified.
+- Docs landing page now shows the `pip install .` / `pipx install .` install line and `agent-preflight` CLI example.
 - README: added CI and Pages badges plus links to the live demo and docs site.
 - README: added "Use in a coding-agent pipeline" section with exit-code handling.
 - Repository topics and homepage URL configured for discoverability.

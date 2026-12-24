@@ -24,6 +24,9 @@
   <pre>python preflight.py README.md tests/test_preflight.py
 python preflight.py --json config.json
 python preflight.py --install-hook</pre>
+  <h2>Install</h2>
+  <pre>pip install .        # or: pipx install .
+agent-preflight README.md tests/test_preflight.py</pre>
   <table>
     <tr><th>Condition</th><th>Result</th></tr>
     <tr><td>File missing or unreadable</td><td><code>error: cannot read ...</code>, exit 2</td></tr>
