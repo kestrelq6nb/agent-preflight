@@ -27,3 +27,5 @@ jobs:
         run: python preflight.py README.md README.zh-CN.md preflight.py tests/test_preflight.py tests/test_preflight_web.js docs/preflight_web.js CONTRIBUTING.md examples/good.json examples/good.py
       - name: Verify fail-loud example
         run: python preflight.py examples/bad.json && exit 1 || test $? -eq 2
+      - name: Verify YAML fail-loud example
+        run: python preflight.py examples/bad.yaml && exit 1 || test $? -eq 2
