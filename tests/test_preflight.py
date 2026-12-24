@@ -348,6 +348,31 @@ class PreflightTests(unittest.TestCase):
         self.assertIn("broken local link", errs[0])
         self.assertEqual(check_file(good), [])
 
+    def test_mcp_server_handshake_list_and_preflight_call(self):
+        import subprocess
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        msgs = [
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+            {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {
+                "name": "preflight_files", "arguments": {"files": [os.path.join(self.dir, "absent.py")]}}},
+        ]
+        payload = "\n".join(json.dumps(m) for m in msgs) + "\n"
+        proc = subprocess.run(
+            [sys.executable, os.path.join(root, "mcp_server.py")],
+            input=payload, capture_output=True, encoding="utf-8", errors="replace", check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        replies = [json.loads(l) for l in proc.stdout.splitlines() if l.strip()]
+        self.assertEqual(len(replies), 3)
+        self.assertEqual(replies[0]["result"]["serverInfo"]["name"], "agent-preflight")
+        self.assertEqual(replies[1]["result"]["tools"][0]["name"], "preflight_files")
+        self.assertTrue(replies[2]["result"]["isError"])
+        report = json.loads(replies[2]["result"]["content"][0]["text"])
+        self.assertFalse(report["ok"])
+        self.assertIn("file does not exist", report["errors"][0])
+
 
 if __name__ == "__main__":
     unittest.main()
