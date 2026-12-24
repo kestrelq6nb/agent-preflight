@@ -334,6 +334,20 @@ class PreflightTests(unittest.TestCase):
         self.assertIn("paths", data["inputs"])
         self.assertTrue(any("preflight.py" in s.get("run", "") for s in data["runs"]["steps"]))
 
+    def test_check_links_detects_broken_local_target(self):
+        good = os.path.join(self.dir, "links.md")
+        with open(good, "w", encoding="utf-8") as h:
+            h.write("[ok](present.md) [ext](https://example.com/x) [anchor](#top)\n")
+        with open(os.path.join(self.dir, "present.md"), "w", encoding="utf-8") as h:
+            h.write("ok\n")
+        self.assertEqual(check_file(good, check_md_links=True), [])
+        with open(good, "w", encoding="utf-8") as h:
+            h.write("[bad](missing.md)\n")
+        errs = check_file(good, check_md_links=True)
+        self.assertEqual(len(errs), 1)
+        self.assertIn("broken local link", errs[0])
+        self.assertEqual(check_file(good), [])
+
 
 if __name__ == "__main__":
     unittest.main()
