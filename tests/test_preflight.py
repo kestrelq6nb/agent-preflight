@@ -380,6 +380,29 @@ class PreflightTests(unittest.TestCase):
         self.assertFalse(report["ok"])
         self.assertIn("file does not exist", report["errors"][0])
 
+    def test_sarif_output_on_failure(self):
+        bad = self.write("broken.json", "{oops")
+        sarif = os.path.join(self.dir, "preflight.sarif")
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            code = main(["--sarif", sarif, bad])
+        self.assertEqual(code, 2)
+        with open(sarif, encoding="utf-8") as h:
+            report = json.load(h)
+        self.assertEqual(report["version"], "2.1.0")
+        self.assertEqual(len(report["runs"][0]["results"]), 1)
+        self.assertEqual(report["runs"][0]["results"][0]["ruleId"], "fail-loud/preflight")
+        self.assertEqual(report["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"], bad)
+
+    def test_sarif_output_on_pass(self):
+        good = self.write("ok.json", '{"ok": true}\n')
+        sarif = os.path.join(self.dir, "preflight.sarif")
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = main(["--sarif", sarif, good])
+        self.assertEqual(code, 0)
+        with open(sarif, encoding="utf-8") as h:
+            report = json.load(h)
+        self.assertEqual(report["runs"][0]["results"], [])
+
 
 if __name__ == "__main__":
     unittest.main()
