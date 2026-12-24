@@ -308,5 +308,18 @@ class PreflightTests(unittest.TestCase):
             sys.stdin = old
 
 
+    def test_yaml_valid_and_invalid(self):
+        good = os.path.join(self.dir, "good.yml")
+        bad = os.path.join(self.dir, "bad.yaml")
+        with open(good, "w", encoding="utf-8") as h:
+            h.write("name: demo\nsteps:\n  - run: true\n")
+        with open(bad, "w", encoding="utf-8") as h:
+            h.write("a: [1, 2\n")
+        self.assertEqual(check_file(good), [])
+        errs = check_file(bad)
+        self.assertEqual(len(errs), 1)
+        self.assertIn("invalid YAML", errs[0])
+
+
 if __name__ == "__main__":
     unittest.main()
