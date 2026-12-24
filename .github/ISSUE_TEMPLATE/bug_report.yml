@@ -1,0 +1,39 @@
+name: Bug report
+description: Report a fail-loud check that missed a broken file or rejected a valid one
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking time to report a bug. Please include the exact command and
+        a minimal file that reproduces the behavior.
+  - type: textarea
+    id: command
+    attributes:
+      label: Command
+      description: Exact `python preflight.py ...` invocation
+      placeholder: python preflight.py --json path/to/file.yaml
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What exit code and error message did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Paste the stdout/stderr and exit code
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Python version
+      placeholder: "3.11"
+    validations:
+      required: true
