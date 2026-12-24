@@ -62,6 +62,8 @@ python preflight.py --dir tests --json                    # 退出 0，checked=1
 
 打开 `docs/demo.html`（也通过 GitHub Pages 发布）即可在浏览器中粘贴文件名与正文运行同样规则，实现见 `docs/preflight_web.js`。
 
+面向 Claude Code、Codex CLI、Cursor 等工具的 pre-tool hook 接线方式与三类「静默失败」场景，见 [docs/fail-loud-patterns.md](docs/fail-loud-patterns.md)。
+
 ## 测试
 
 ```bash
