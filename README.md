@@ -89,6 +89,13 @@ An empty input exits `0` with `checked=0`, matching `--staged`.
 The optional pre-commit hook runs the same checks on staged `.py`, `.json`,
 `.jsonl`, `.toml`, `.yaml` and `.yml` files, so malformed input never reaches your agent or your commit history.
 
+For Markdown context files (`AGENTS.md`, `docs/*.md`), add `--check-links` to
+fail loud on broken relative links, so agents never follow a dead file reference:
+
+```bash
+python preflight.py --check-links AGENTS.md docs/*.md
+```
+
 ## Interactive demo
 
 Open `docs/demo.html` (also published via GitHub Pages) to run the same rules
