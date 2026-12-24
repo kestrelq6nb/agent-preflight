@@ -22,10 +22,11 @@ python preflight.py --dir src/ --json           # walk a directory recursively
 python preflight.py --json README.md tests/test_preflight.py
 python preflight.py --install-hook     # git pre-commit hook for staged .py/.json/.jsonl/.toml/.yaml/.yml
 python preflight.py --staged           # check staged supported files now (exit 0 when nothing is staged)
+python preflight.py --check-links --sarif preflight.sarif docs/*.md  # SARIF 2.1.0 for GitHub code scanning
 git diff --cached --name-only -z | python preflight.py --stdin -z  # pipe any file list
 ```
 
-Exit codes: `0` when every file passes, `2` when any check fails (human-readable details on stderr, or a JSON object on stdout with `--json`).
+Exit codes: `0` when every file passes, `2` when any check fails (human-readable details on stderr, or a JSON object on stdout with `--json`). `--sarif PATH` writes a SARIF 2.1.0 report without changing the exit code, so CI can both gate the run and upload annotations with `github/codeql-action/upload-sarif@v3`.
 
 ## Use in a coding-agent pipeline
 
@@ -50,6 +51,7 @@ python preflight.py AGENTS.md src/config.json || exit 2
 | `.toml` parse error | `error: <path>: invalid TOML: ...`, exit `2` |
 | `.yaml`/`.yml` parse error | `error: <path>: invalid YAML: ...`, exit `2` |
 | Size over `--max-bytes` | `error: <path>: N bytes exceeds limit M`, exit `2` |
+| Broken local Markdown link with `--check-links` | `error: <path>: broken local link at line N: <target>`, exit `2` |
 
 ## Example output
 
