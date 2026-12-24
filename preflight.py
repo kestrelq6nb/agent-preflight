@@ -70,7 +70,10 @@ def check_file(path, max_bytes=None):
         try:
             import tomllib
         except ImportError:
-            tomllib = None
+            try:
+                import tomli as tomllib
+            except ImportError:
+                tomllib = None
         if tomllib is not None:
             try:
                 tomllib.loads(text)
