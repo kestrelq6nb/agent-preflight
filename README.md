@@ -23,10 +23,11 @@ python preflight.py --json README.md tests/test_preflight.py
 python preflight.py --install-hook     # git pre-commit hook for staged .py/.json/.jsonl/.toml/.yaml/.yml
 python preflight.py --staged           # check staged supported files now (exit 0 when nothing is staged)
 python preflight.py --check-links --sarif preflight.sarif docs/*.md  # SARIF 2.1.0 for GitHub code scanning
+python preflight.py --check-links --markdown summary.md docs/*.md   # Markdown summary for CI job summaries
 git diff --cached --name-only -z | python preflight.py --stdin -z  # pipe any file list
 ```
 
-Exit codes: `0` when every file passes, `2` when any check fails (human-readable details on stderr, or a JSON object on stdout with `--json`). `--sarif PATH` writes a SARIF 2.1.0 report without changing the exit code, so CI can both gate the run and upload annotations with `github/codeql-action/upload-sarif@v3`.
+Exit codes: `0` when every file passes, `2` when any check fails (human-readable details on stderr, or a JSON object on stdout with `--json`). `--sarif PATH` writes a SARIF 2.1.0 report without changing the exit code, so CI can both gate the run and upload annotations with `github/codeql-action/upload-sarif@v3`. `--markdown PATH` writes a PASS/FAIL summary with file and error counts for `$GITHUB_STEP_SUMMARY`.
 
 ## Use in a coding-agent pipeline
 
