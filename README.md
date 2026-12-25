@@ -53,6 +53,7 @@ python preflight.py AGENTS.md src/config.json || exit 2
 | `.yaml`/`.yml` parse error | `error: <path>: invalid YAML: ...`, exit `2` |
 | Size over `--max-bytes` | `error: <path>: N bytes exceeds limit M`, exit `2` |
 | Broken local Markdown link with `--check-links` | `error: <path>: broken local link at line N: <target>`, exit `2` |
+| Broken Markdown heading anchor with `--check-links` | `error: <path>: broken anchor at line N: #<slug>`, exit `2` |
 
 ## Example output
 
@@ -94,7 +95,7 @@ The optional pre-commit hook runs the same checks on staged `.py`, `.json`,
 Markdown), so malformed input never reaches your agent or your commit history.
 
 For Markdown context files (`AGENTS.md`, `docs/*.md`), add `--check-links` to
-fail loud on broken relative links, so agents never follow a dead file reference:
+fail loud on broken relative links and heading anchors, so agents never follow a dead file reference:
 
 ```bash
 python preflight.py --check-links AGENTS.md docs/*.md
