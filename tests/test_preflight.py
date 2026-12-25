@@ -9,7 +9,7 @@ import contextlib
 import io
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from preflight import HOOK_TEMPLATE, check_file, check_links, check_markers, main
+from preflight import VERSION, HOOK_TEMPLATE, check_file, check_links, check_markers, main
 
 
 class PreflightTests(unittest.TestCase):
@@ -455,7 +455,7 @@ class PreflightTests(unittest.TestCase):
             with self.assertRaises(SystemExit) as cm:
                 main(["--version"])
         self.assertEqual(cm.exception.code, 0)
-        self.assertIn("preflight 0.7.5", out.getvalue())
+        self.assertIn("preflight " + VERSION, out.getvalue())
         os.makedirs(os.path.join(self.dir, "examples"), exist_ok=True)
         self.write("examples/good.json", '{"ok": true}\n')
         self.write("examples/bad.json", "{broken\n")
