@@ -8,7 +8,8 @@ Usage:
     python preflight.py --install-hook
      python preflight.py --staged --json
      python preflight.py --dir . --sarif preflight.sarif
-     python preflight.py --check-links --markdown summary.md README.md
+    python preflight.py --check-links --markdown summary.md README.md
+    python preflight.py --dir . --exclude 'examples/bad.*'
      git diff --cached --name-only -z | python preflight.py --stdin -z
 
 Checks: file exists and is readable, valid UTF-8, and (by extension)
@@ -20,6 +21,7 @@ Exit codes:
 """
 import argparse
 import ast
+import fnmatch
 import json
 import os
 import re
@@ -199,6 +201,28 @@ def collect_files(root):
     return found
 
 
+def is_excluded(path, patterns, root=None):
+    """Return True when path matches any --exclude glob (relative path or basename)."""
+    if not patterns:
+        return False
+    abs_path = os.path.abspath(path)
+    rels = []
+    for base_dir in ([os.path.abspath(root)] if root else []) + [os.getcwd()]:
+        try:
+            rels.append(os.path.relpath(abs_path, base_dir).replace("\\", "/"))
+        except ValueError:
+            continue
+    if not rels:
+        rels = [abs_path.replace("\\", "/")]
+    base = os.path.basename(path)
+    for pattern in patterns:
+        pat = pattern.replace("\\", "/")
+        for rel in rels:
+            if fnmatch.fnmatch(rel, pat) or fnmatch.fnmatch(base, pat) or fnmatch.fnmatch(rel, pat.rstrip("/") + "/*"):
+                return True
+    return False
+
+
 def write_sarif(path, errors):
     """Write a SARIF 2.1.0 report for GitHub code scanning integration."""
     results = []
@@ -259,6 +283,8 @@ def main(argv=None):
     parser.add_argument("--json", action="store_true", help="emit machine-readable JSON results")
     parser.add_argument("--sarif", metavar="PATH", default=None, help="write a SARIF 2.1.0 report to PATH")
     parser.add_argument("--markdown", metavar="PATH", default=None, help="write a Markdown summary report to PATH")
+    parser.add_argument("--exclude", metavar="GLOB", action="append", default=[],
+                        help="skip matching paths or basenames (repeatable; applies to --dir and --staged)")
     parser.add_argument("--dir", metavar="DIR", default=None, help="check all supported files under DIR recursively")
     parser.add_argument("--install-hook", action="store_true", help="install a git pre-commit hook")
     parser.add_argument("--staged", action="store_true", help="check staged git files (respects --diff-filter=ACMR)")
@@ -314,7 +340,9 @@ def main(argv=None):
         staged = []
         for rel in diff.stdout.split("\0"):
             if rel and rel.lower().endswith(CHECK_EXTS):
-                staged.append(os.path.join(root_dir, rel))
+                full = os.path.join(root_dir, rel)
+                if not is_excluded(full, args.exclude):
+                    staged.append(full)
         args.files = staged
         errors = []
         for path in args.files:
@@ -335,7 +363,7 @@ def main(argv=None):
         if not os.path.isdir(args.dir):
             print("error: cannot read directory %s: not a directory" % args.dir, file=sys.stderr)
             return 2
-        args.files = collect_files(args.dir)
+        args.files = [p for p in collect_files(args.dir) if not is_excluded(p, args.exclude, args.dir)]
         if not args.files:
             print("error: no supported files under %s" % args.dir, file=sys.stderr)
             return 2
