@@ -25,6 +25,7 @@ python preflight.py --staged           # check staged supported files now (exit 
 python preflight.py --check-links --sarif preflight.sarif docs/*.md  # SARIF 2.1.0 for GitHub code scanning
 python preflight.py --check-links --markdown summary.md docs/*.md   # Markdown summary for CI job summaries
 python preflight.py --check-links --dir . --exclude 'examples/bad.*' # skip intentional negative fixtures
+python preflight.py --check-markers --staged                        # fail on TODO/FIXME/XXX/HACK before handoff
 git diff --cached --name-only -z | python preflight.py --stdin -z  # pipe any file list
 ```
 
@@ -55,6 +56,7 @@ python preflight.py AGENTS.md src/config.json || exit 2
 | Size over `--max-bytes` | `error: <path>: N bytes exceeds limit M`, exit `2` |
 | Broken local Markdown link with `--check-links` | `error: <path>: broken local link at line N: <target>`, exit `2` |
 | Broken Markdown heading anchor with `--check-links` | `error: <path>: broken anchor at line N: #<slug>`, exit `2` |
+| Unfinished marker with `--check-markers` | `error: <path>: unfinished marker TODO at line N`, exit `2` |
 
 ## Example output
 
