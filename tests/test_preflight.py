@@ -533,3 +533,16 @@ class StdinExcludeTests(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("1 file(s) passed", proc.stdout.decode("utf-8", errors="replace"))
+
+
+class StdinNulExcludeTests(unittest.TestCase):
+    def test_stdin_nul_with_exclude_and_unicode_path(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        good = os.path.join(root, "README.md")
+        bad = os.path.join(root, "examples", "bad.toml")
+        proc = subprocess.run(
+            [sys.executable, os.path.join(root, "preflight.py"), "--stdin", "-z", "--exclude", "bad.toml"],
+            input=("\0".join([good, bad]) + "\0").encode("utf-8"), capture_output=True,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", "replace"))
+        self.assertIn("1 file(s) passed", proc.stdout.decode("utf-8", "replace"))
