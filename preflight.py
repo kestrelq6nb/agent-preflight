@@ -31,12 +31,28 @@ from urllib.parse import unquote
 CHECK_EXTS = (".py", ".json", ".jsonl", ".toml", ".yaml", ".yml", ".md")
 SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv", ".mypy_cache", ".pytest_cache"}
 MD_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+HEADING_RE = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$")
+IMPLICIT_ANCHORS = {"top"}
+
+
+def heading_slug(text):
+    """Return a GitHub-style anchor slug for a Markdown heading."""
+    slug = re.sub(r"[^\w\s-]", "", text, flags=re.UNICODE).strip().lower()
+    slug = re.sub(r"\s+", "-", slug)
+    return re.sub(r"-{2,}", "-", slug)
+
+
+def heading_slugs(text):
+    """Return all anchor slugs defined by ATX headings in a Markdown document."""
+    return {heading_slug(m.group(1)) for m in (HEADING_RE.match(line) for line in text.splitlines()) if m}
 
 
 def check_links(path, text):
     """Return errors for broken local markdown links in a Markdown document."""
     errors = []
     base = os.path.dirname(os.path.abspath(path))
+    own_slugs = heading_slugs(text) if path.lower().endswith(".md") else set()
+    slug_cache = {}
     in_fence = False
     for lineno, line in enumerate(text.splitlines(), 1):
         if line.lstrip().startswith("```"):
@@ -46,14 +62,30 @@ def check_links(path, text):
             continue
         for match in MD_LINK_RE.finditer(line):
             target = match.group(1).strip().strip("<>")
-            if not target or target.startswith(("#", "http://", "https://", "mailto:", "tel:")) or "://" in target:
+            if not target or target.startswith(("http://", "https://", "mailto:", "tel:")) or "://" in target:
                 continue
-            target = unquote(target.split("#", 1)[0].strip())
-            if not target:
+            file_part, _, fragment = target.partition("#")
+            file_part = unquote(file_part.strip())
+            fragment = unquote(fragment.strip().lower())
+            if not file_part and not fragment:
                 continue
-            resolved = os.path.join(os.getcwd(), target.lstrip("/")) if target.startswith("/") else os.path.join(base, target)
-            if not os.path.exists(resolved):
-                errors.append("error: %s: broken local link at line %d: %s" % (path, lineno, target))
+            if file_part:
+                resolved = (
+                    os.path.join(os.getcwd(), file_part.lstrip("/"))
+                    if file_part.startswith("/") else os.path.join(base, file_part)
+                )
+                if not os.path.exists(resolved):
+                    errors.append("error: %s: broken local link at line %d: %s" % (path, lineno, file_part))
+                    continue
+                if not fragment or not resolved.lower().endswith(".md"):
+                    continue
+                with open(resolved, "r", encoding="utf-8", errors="replace") as handle:
+                    slugs = slug_cache.setdefault(resolved, heading_slugs(handle.read()))
+            else:
+                slugs = own_slugs
+            if fragment and fragment not in IMPLICIT_ANCHORS and not re.match(r"^l\d+$", fragment):
+                if fragment not in slugs:
+                    errors.append("error: %s: broken anchor at line %d: #%s" % (path, lineno, fragment))
     return errors
 
 
