@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.8
+
+- Release consistency test: `--version` output is asserted against the `VERSION` constant so tag bumps cannot drift.
+
 ## 0.7.7
 
 - Composite action gains `extra-args` so workflows can opt into `--check-links`, `--check-markers`, `--exclude`, and other flags through the action without editing scripts.
