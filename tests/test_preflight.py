@@ -447,6 +447,15 @@ class PreflightTests(unittest.TestCase):
         self.assertIn("broken anchor", errors[0])
 
     def test_exclude_skips_bad_examples_in_dir(self):
+        bad_toml = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "examples", "bad.toml")
+        self.assertTrue(os.path.isfile(bad_toml))
+        errors = check_file(bad_toml, False)
+        self.assertTrue(any("invalid TOML" in e for e in errors), errors)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            with self.assertRaises(SystemExit) as cm:
+                main(["--version"])
+        self.assertEqual(cm.exception.code, 0)
+        self.assertIn("preflight 0.7.4", out.getvalue())
         os.makedirs(os.path.join(self.dir, "examples"), exist_ok=True)
         self.write("examples/good.json", '{"ok": true}\n')
         self.write("examples/bad.json", "{broken\n")
