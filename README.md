@@ -150,3 +150,7 @@ Security reports: [SECURITY.md](SECURITY.md). Citation metadata: [CITATION.cff](
 ## License
 
 MIT
+
+## Documentation
+
+- [CI Recipes](docs/ci-recipes.md)
