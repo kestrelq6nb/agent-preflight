@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.5
+
+- Add `--check-markers` to fail loud on unfinished work markers (`TODO`, `FIXME`, `XXX`, `HACK`) across `--dir`, `--staged`, `--stdin` and explicit file modes, so incomplete handoff files are caught before context is passed to a coding agent; 36 Python tests + 5 Node tests total.
+
 ## 0.7.4
 
 - Add repeatable `--exclude GLOB` to skip matching paths or basenames under `--dir` and `--staged`, so intentional negative fixtures no longer break full-tree checks, and `--version` reporting `preflight 0.7.4`; 34 Python tests + 5 Node tests total.
