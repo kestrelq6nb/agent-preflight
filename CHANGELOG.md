@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.11
+
+- Verify NUL-separated UTF-8 `--stdin -z` path lists with `--exclude` on non-ASCII Windows paths.
+
 ## 0.7.10
 
 - `--exclude` now also applies to `--stdin`/`-z` path lists so hook pipelines can skip fixtures cleanly.
