@@ -9,7 +9,7 @@ import contextlib
 import io
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from preflight import HOOK_TEMPLATE, check_file, check_links, main
+from preflight import HOOK_TEMPLATE, check_file, check_links, check_markers, main
 
 
 class PreflightTests(unittest.TestCase):
@@ -455,7 +455,7 @@ class PreflightTests(unittest.TestCase):
             with self.assertRaises(SystemExit) as cm:
                 main(["--version"])
         self.assertEqual(cm.exception.code, 0)
-        self.assertIn("preflight 0.7.4", out.getvalue())
+        self.assertIn("preflight 0.7.5", out.getvalue())
         os.makedirs(os.path.join(self.dir, "examples"), exist_ok=True)
         self.write("examples/good.json", '{"ok": true}\n')
         self.write("examples/bad.json", "{broken\n")
@@ -466,6 +466,26 @@ class PreflightTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             code = main(["--dir", self.dir])
         self.assertEqual(code, 2)
+    def test_check_markers_flags_unfinished_tokens(self):
+        good = self.write("good.py", "value = 1  # all done\n")
+        self.assertEqual(check_markers(good, open(good, encoding="utf-8").read()), [])
+        bad = self.write("BAD.py", "# TODO: wire callback\nvalue = 2\n# FIXME: handle None\n")
+        errors = check_markers(bad, open(bad, encoding="utf-8").read())
+        self.assertEqual(len(errors), 2)
+        self.assertIn("unfinished marker TODO at line 1", errors[0])
+        self.assertIn("unfinished marker FIXME at line 3", errors[1])
+        self.assertEqual(check_file(bad), [])
+        self.assertEqual(len(check_file(bad, None, False, True)), 2)
+
+    def test_check_markers_cli_exit_code(self):
+        bad = self.write("BAD.json", '{"note": "XXX"}\n')
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            code = main(["--check-markers", bad])
+        self.assertEqual(code, 2)
+        good = self.write("good.json", '{"note": "done"}\n')
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            code = main(["--check-markers", good])
+        self.assertEqual(code, 0)
 
 
 if __name__ == "__main__":
