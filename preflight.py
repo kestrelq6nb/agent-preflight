@@ -245,7 +245,11 @@ def is_excluded(path, patterns, root=None):
     for pattern in patterns:
         pat = pattern.replace("\\", "/")
         for rel in rels:
-            if fnmatch.fnmatch(rel, pat) or fnmatch.fnmatch(base, pat) or fnmatch.fnmatch(rel, pat.rstrip("/") + "/*"):
+            # Case-insensitive on every platform: fnmatch.fnmatch delegates case folding
+            # to os.path.normcase, so Windows and Linux CI would otherwise disagree.
+            rel_l, base_l, pat_l = rel.lower(), base.lower(), pat.lower()
+            if (fnmatch.fnmatchcase(rel_l, pat_l) or fnmatch.fnmatchcase(base_l, pat_l)
+                    or fnmatch.fnmatchcase(rel_l, pat_l.rstrip("/") + "/*")):
                 return True
     return False
 
@@ -303,7 +307,7 @@ def write_markdown(path, errors, checked):
         handle.write("\n".join(lines))
 
 
-VERSION = "0.7.13"
+VERSION = "0.7.14"
 
 
 def main(argv=None):
