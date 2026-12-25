@@ -92,6 +92,11 @@ has an empty index, so in CI prefer `--dir src` or pass changed files from `git 
 `--stdin` reads paths from standard input (newline-separated, or NUL-separated with `-z`),
 so any pipeline that produces a file list can be gated without shell word splitting.
 An empty input exits `0` with `checked=0`, matching `--staged`.
+`--exclude GLOB` (repeatable) applies uniformly to every file source: `--dir`, `--staged`,
+`--stdin`/`-z`, and explicit `FILE` arguments. Both `--check-links` and `--check-markers`
+skip fenced code blocks and inline code spans, so example syntax in docs does not trigger
+false positives. `--version` prints `preflight <VERSION>`, and CI assertions can pin that
+single VERSION constant so docs and releases cannot drift silently.
 
 The optional pre-commit hook runs the same checks on staged `.py`, `.json`,
 `.jsonl`, `.toml`, `.yaml`, `.yml` and `.md` files (including `--check-links` on
