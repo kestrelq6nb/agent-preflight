@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.12
+
+- `--exclude` now applies uniformly to all file sources, including explicit `FILE` arguments.
+
 ## 0.7.11
 
 - Verify NUL-separated UTF-8 `--stdin -z` path lists with `--exclude` on non-ASCII Windows paths.
