@@ -571,3 +571,14 @@ class MarkdownLinkInlineCodeTests(unittest.TestCase):
             with open(doc, "w", encoding="utf-8") as fh:
                 fh.write("Real broken link: [oops](missing.md).\n")
             self.assertTrue(any("broken local link" in e for e in check_links(doc, open(doc, encoding="utf-8").read())))
+
+
+class ChineseReadmeDocumentsCliFlags(unittest.TestCase):
+    def test_all_cli_flags_documented(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        src = open(os.path.join(root, "preflight.py"), encoding="utf-8").read()
+        doc = open(os.path.join(root, "README.zh-CN.md"), encoding="utf-8").read()
+        flags = sorted(set(re.findall(r'add_argument\(\s*["\'](--[a-z-]+)["\']', src)))
+        self.assertTrue(flags)
+        missing = [f for f in flags if f not in doc]
+        self.assertEqual(missing, [], "undocumented flags in README.zh-CN.md: %s" % ", ".join(missing))
