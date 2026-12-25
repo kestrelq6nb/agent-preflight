@@ -33,6 +33,7 @@ from urllib.parse import unquote
 CHECK_EXTS = (".py", ".json", ".jsonl", ".toml", ".yaml", ".yml", ".md")
 SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv", ".mypy_cache", ".pytest_cache"}
 MD_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+HTML_ATTR_RE = re.compile(r"""(?:href|src)\s*=\s*["']([^"']+)["']""", re.I)
 HEADING_RE = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$")
 IMPLICIT_ANCHORS = {"top"}
 
@@ -91,6 +92,32 @@ def check_links(path, text):
                 if fragment not in slugs:
                     errors.append("error: %s: broken anchor at line %d: #%s" % (path, lineno, fragment))
     return errors
+
+
+
+def check_html_links(path, text):
+    """Return errors for broken local href/src paths in an HTML document."""
+    errors = []
+    base = os.path.dirname(os.path.abspath(path))
+    for lineno, line in enumerate(text.splitlines(), 1):
+        # Inline script/style examples are not real asset references.
+        code_free = re.sub(r"`[^`]*`|<code[^>]*>.*?</code>", "", line)
+        for match in HTML_ATTR_RE.finditer(code_free):
+            target = match.group(1).strip().strip("<>")
+            if (not target or target.startswith(("http://", "https://", "mailto:", "tel:", "data:", "#"))
+                    or "://" in target):
+                continue
+            file_part = unquote(target.partition("#")[0].strip())
+            if not file_part:
+                continue
+            resolved = (
+                os.path.join(os.getcwd(), file_part.lstrip("/"))
+                if file_part.startswith("/") else os.path.join(base, file_part)
+            )
+            if not os.path.exists(resolved):
+                errors.append("error: %s: broken local asset at line %d: %s" % (path, lineno, file_part))
+    return errors
+
 
 
 DEFAULT_MARKERS = ("TODO", "FIXME", "XXX", "HACK")
@@ -179,6 +206,8 @@ def check_file(path, max_bytes=None, check_md_links=False, flag_markers=False):
                 errors.append("error: %s: invalid YAML: %s" % (path, exc))
     if check_md_links and ext == ".md":
         errors.extend(check_links(path, text))
+    if check_md_links and ext in (".html", ".htm"):
+        errors.extend(check_html_links(path, text))
     if flag_markers:
         errors.extend(check_markers(path, text))
     return errors
@@ -307,7 +336,7 @@ def write_markdown(path, errors, checked):
         handle.write("\n".join(lines))
 
 
-VERSION = "0.7.14"
+VERSION = "0.7.15"
 
 
 def main(argv=None):
