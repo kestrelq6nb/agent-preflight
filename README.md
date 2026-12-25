@@ -24,6 +24,7 @@ python preflight.py --install-hook     # git pre-commit hook for staged .py/.jso
 python preflight.py --staged           # check staged supported files now (exit 0 when nothing is staged)
 python preflight.py --check-links --sarif preflight.sarif docs/*.md  # SARIF 2.1.0 for GitHub code scanning
 python preflight.py --check-links --markdown summary.md docs/*.md   # Markdown summary for CI job summaries
+python preflight.py --check-links --dir . --exclude 'examples/bad.*' # skip intentional negative fixtures
 git diff --cached --name-only -z | python preflight.py --stdin -z  # pipe any file list
 ```
 
