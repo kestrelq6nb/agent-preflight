@@ -301,7 +301,7 @@ def write_markdown(path, errors, checked):
         handle.write("\n".join(lines))
 
 
-VERSION = "0.7.5"
+VERSION = "0.7.6"
 
 
 def main(argv=None):
