@@ -301,7 +301,7 @@ def write_markdown(path, errors, checked):
         handle.write("\n".join(lines))
 
 
-VERSION = "0.7.11"
+VERSION = "0.7.12"
 
 
 def main(argv=None):
@@ -315,7 +315,7 @@ def main(argv=None):
     parser.add_argument("--sarif", metavar="PATH", default=None, help="write a SARIF 2.1.0 report to PATH")
     parser.add_argument("--markdown", metavar="PATH", default=None, help="write a Markdown summary report to PATH")
     parser.add_argument("--exclude", metavar="GLOB", action="append", default=[],
-                        help="skip matching paths or basenames (repeatable; applies to --dir, --staged and --stdin)")
+                        help="skip matching paths or basenames (repeatable; applies to all file sources)")
     parser.add_argument("--dir", metavar="DIR", default=None, help="check all supported files under DIR recursively")
     parser.add_argument("--install-hook", action="store_true", help="install a git pre-commit hook")
     parser.add_argument("--staged", action="store_true", help="check staged git files (respects --diff-filter=ACMR)")
@@ -398,6 +398,8 @@ def main(argv=None):
         if not args.files:
             print("error: no supported files under %s" % args.dir, file=sys.stderr)
             return 2
+    if args.exclude:
+        args.files = [p for p in args.files if not is_excluded(p, args.exclude)]
     if not args.files:
         parser.error("provide at least one FILE, --dir DIR, or --install-hook")
     errors = []
