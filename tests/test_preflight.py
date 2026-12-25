@@ -546,3 +546,16 @@ class StdinNulExcludeTests(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", "replace"))
         self.assertIn("1 file(s) passed", proc.stdout.decode("utf-8", "replace"))
+
+
+class ExplicitExcludeTests(unittest.TestCase):
+    def test_exclude_applies_to_explicit_files(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        good = os.path.join(root, "README.md")
+        bad = os.path.join(root, "examples", "bad.toml")
+        proc = subprocess.run(
+            [sys.executable, os.path.join(root, "preflight.py"), "--exclude", "bad.toml", good, bad],
+            capture_output=True,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", "replace"))
+        self.assertIn("1 file(s) passed", proc.stdout.decode("utf-8", "replace"))
