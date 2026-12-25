@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.9
+
+- Add `docs/ci-recipes.md` with six copy-pasteable CI/hook/stdin/exclude/byte-budget recipes and link it from `README.md`.
+
 ## 0.7.8
 
 - Release consistency test: `--version` output is asserted against the `VERSION` constant so tag bumps cannot drift.
