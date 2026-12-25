@@ -559,3 +559,15 @@ class ExplicitExcludeTests(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", "replace"))
         self.assertIn("1 file(s) passed", proc.stdout.decode("utf-8", "replace"))
+
+
+class MarkdownLinkInlineCodeTests(unittest.TestCase):
+    def test_inline_code_links_are_ignored(self):
+        with tempfile.TemporaryDirectory() as d:
+            doc = os.path.join(d, "guide.md")
+            with open(doc, "w", encoding="utf-8") as fh:
+                fh.write("Use `[example](missing.md)` as syntax; see [real](guide.md#top).\n")
+            self.assertEqual(check_links(doc, open(doc, encoding="utf-8").read()), [])
+            with open(doc, "w", encoding="utf-8") as fh:
+                fh.write("Real broken link: [oops](missing.md).\n")
+            self.assertTrue(any("broken local link" in e for e in check_links(doc, open(doc, encoding="utf-8").read())))
