@@ -10,7 +10,7 @@ import contextlib
 import io
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from preflight import VERSION, is_excluded, HOOK_TEMPLATE, check_file, check_links, check_markers, main
+from preflight import VERSION, check_html_links, is_excluded, HOOK_TEMPLATE, check_file, check_links, check_markers, main
 
 
 class PreflightTests(unittest.TestCase):
@@ -600,3 +600,25 @@ class ExcludeCaseTests(unittest.TestCase):
         self.assertTrue(is_excluded("Examples/Bad.json", ["examples/bad.*"]))
         self.assertTrue(is_excluded("docs/README.MD", ["Docs/*.md"]))
         self.assertFalse(is_excluded("examples/good.json", ["examples/bad.*"]))
+
+
+class HtmlAssetLinkTests(unittest.TestCase):
+    def test_detects_missing_local_asset_and_ignores_external(self):
+        with tempfile.TemporaryDirectory() as d:
+            doc = os.path.join(d, "page.html")
+            with open(os.path.join(d, "style.css"), "w", encoding="utf-8") as fh:
+                fh.write("body {}\n")
+            with open(doc, "w", encoding="utf-8") as fh:
+                fh.write('<link href="style.css"><script src="missing.js"></script><a href="https://example.com/x">ext</a>\n')
+            errs = check_html_links(doc, open(doc, encoding="utf-8").read())
+            self.assertEqual(len(errs), 1)
+            self.assertIn("missing.js", errs[0])
+            with open(doc, "w", encoding="utf-8") as fh:
+                fh.write('<link href="style.css"><a href="https://example.com/x">ext</a>\n')
+            self.assertEqual(check_html_links(doc, open(doc, encoding="utf-8").read()), [])
+
+    def test_repo_docs_html_links_resolve(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        for name in ("index.html", "demo.html"):
+            doc = os.path.join(root, "docs", name)
+            self.assertEqual(check_html_links(doc, open(doc, encoding="utf-8").read()), [])
