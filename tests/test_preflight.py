@@ -1,6 +1,7 @@
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -507,3 +508,15 @@ class ActionExtraArgsTests(unittest.TestCase):
             text = handle.read()
         self.assertIn("extra-args:", text)
         self.assertIn("${{ inputs.extra-args }}", text)
+
+
+class VersionConstantTests(unittest.TestCase):
+    def test_version_matches_cli_flag(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "preflight.py"), encoding="utf-8") as handle:
+            text = handle.read()
+        m = re.search(r'^VERSION = "([^"]+)"', text, re.M)
+        self.assertIsNotNone(m)
+        proc = subprocess.run([sys.executable, os.path.join(root, "preflight.py"), "--version"],
+                              capture_output=True, text=True)
+        self.assertEqual(proc.stdout.strip(), "preflight " + m.group(1))
