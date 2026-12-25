@@ -20,7 +20,12 @@ python preflight.py --check-links --markdown summary.md docs/*.md   # 输出 Mar
 python preflight.py --check-links AGENTS.md docs/*.md               # 同时校验相对链接与标题锚点
 python preflight.py --check-links --dir . --exclude 'examples/bad.*' # 跳过故意构造的反例夹具
 python preflight.py --check-markers --staged                        # 拦截 TODO/FIXME/XXX/HACK 未完标记
+python preflight.py --version                                      # 输出 preflight <VERSION>
+python preflight.py --stdin --null --check-markers < raw_names.bin  # 由上游工具传入 NUL 分隔文件列表
+python preflight.py --exclude 'tmp/*' README.md examples/good.json  # --exclude 对所有文件来源生效
 ```
+
+选项说明：`--stdin` 从标准输入读取以换行分隔的文件路径，`--null` 配合 `--stdin` 使用 NUL（`\0`）分隔；`--exclude GLOB` 支持重复传入，对 `--dir`、`--staged`、`--stdin`、`--null` 与显式 `FILE` 参数统一生效；`--check-links` 与 `--check-markers` 均会跳过围栏代码块和行内代码段中的示例文本，避免误报。Composite Action 通过 `extra-args` 输入可透传任意附加参数（如 `--check-links --check-markers`）。
 
 退出码：`0` 表示全部通过；`2` 表示存在失败项（默认在 stderr 打印逐条错误，加 `--json` 时 stdout 输出结构化结果）。`--sarif PATH` 只写 SARIF 2.1.0 报告，不改变退出码，CI 可同时拦断与上传注解。`--markdown PATH` 输出包含状态、检查文件数与错误数的 Markdown 摘要，可追加到 `$GITHUB_STEP_SUMMARY`。
 
