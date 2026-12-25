@@ -62,7 +62,9 @@ def check_links(path, text):
             continue
         if in_fence:
             continue
-        for match in MD_LINK_RE.finditer(line):
+        # Inline code spans show example syntax, not real document links.
+        code_free = re.sub(r"`[^`]*`", "", line)
+        for match in MD_LINK_RE.finditer(code_free):
             target = match.group(1).strip().strip("<>")
             if not target or target.startswith(("http://", "https://", "mailto:", "tel:")) or "://" in target:
                 continue
@@ -301,7 +303,7 @@ def write_markdown(path, errors, checked):
         handle.write("\n".join(lines))
 
 
-VERSION = "0.7.12"
+VERSION = "0.7.13"
 
 
 def main(argv=None):
