@@ -98,8 +98,17 @@ MARKER_RE = re.compile(r"\b(?:TODO|FIXME|XXX|HACK)\b")
 def check_markers(path, text):
     """Return errors for unfinished work markers in a file."""
     errors = []
+    in_fence = False
     for lineno, line in enumerate(text.splitlines(), 1):
-        match = MARKER_RE.search(line)
+        stripped = line.lstrip()
+        if stripped.startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        # Inline code spans document markers rather than leaving them in the work.
+        code_free = re.sub(r"`[^`]*`", "", line)
+        match = MARKER_RE.search(code_free)
         if match:
             errors.append("error: %s: unfinished marker %s at line %d" % (path, match.group(0), lineno))
     return errors
