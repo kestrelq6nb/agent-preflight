@@ -8,9 +8,11 @@
 {
   "name": "preflight_files",
   "arguments": {
-    "files": ["AGENTS.md", "docs/"],
+    "files": ["AGENTS.md", "CLAUDE.md"],
     "max_bytes": 200000,
-    "check_links": true
+    "check_links": true,
+    "check_imports": true,
+    "check_markers": true
   }
 }
 ```

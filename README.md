@@ -26,6 +26,7 @@ python preflight.py --check-links --sarif preflight.sarif docs/*.md  # SARIF 2.1
 python preflight.py --check-links --markdown summary.md docs/*.md   # Markdown summary for CI job summaries
 python preflight.py --check-links --dir . --exclude 'examples/bad.*' # skip intentional negative fixtures
 python preflight.py --check-markers --staged                        # fail on TODO/FIXME/XXX/HACK before handoff
+python preflight.py --check-imports CLAUDE.md AGENTS.md              # verify local @path context imports resolve
 git diff --cached --name-only -z | python preflight.py --stdin -z  # pipe any file list
 ```
 
@@ -57,6 +58,8 @@ python preflight.py AGENTS.md src/config.json || exit 2
 | Broken local Markdown link with `--check-links` | `error: <path>: broken local link at line N: <target>`, exit `2` |
 | Broken Markdown heading anchor with `--check-links` | `error: <path>: broken anchor at line N: #<slug>`, exit `2` |
 | Unfinished marker with `--check-markers` | `error: <path>: unfinished marker TODO at line N`, exit `2` |
+| Broken local HTML `href`/`src` with `--check-links` | `error: <path>: broken local asset at line N: <target>`, exit `2` |
+| Missing context import with `--check-imports` | `error: <path>: missing context import at line N: @<target>`, exit `2` |
 
 ## Example output
 
@@ -85,7 +88,7 @@ python preflight.py --dir tests --json                    # exit 0, checked=1
 ```
 
 `--staged` reads `git diff --cached --name-only --diff-filter=ACMR` inside the repository
-and checks only staged `.py`, `.json`, `.jsonl`, `.toml`, `.yaml`, and `.yml` files. Outside a git work tree it
+and checks only staged `.py`, `.json`, `.jsonl`, `.toml`, `.yaml`, `.yml`, `.md`, `.mdc`, `.html`, and `.htm` files. Outside a git work tree it
 exits `2` with an error on stderr instead of passing silently. Note that a fresh CI checkout
 has an empty index, so in CI prefer `--dir src` or pass changed files from `git diff` explicitly.
 
@@ -93,14 +96,33 @@ has an empty index, so in CI prefer `--dir src` or pass changed files from `git 
 so any pipeline that produces a file list can be gated without shell word splitting.
 An empty input exits `0` with `checked=0`, matching `--staged`.
 `--exclude GLOB` (repeatable) applies uniformly to every file source: `--dir`, `--staged`,
-`--stdin`/`-z`, and explicit `FILE` arguments. Both `--check-links` and `--check-markers`
+`--stdin`/`-z`, and explicit `FILE` arguments. All three of `--check-links`, `--check-markers`, and `--check-imports`
 skip fenced code blocks and inline code spans, so example syntax in docs does not trigger
 false positives. `--version` prints `preflight <VERSION>`, and CI assertions can pin that
 single VERSION constant so docs and releases cannot drift silently.
 
 The optional pre-commit hook runs the same checks on staged `.py`, `.json`,
-`.jsonl`, `.toml`, `.yaml`, `.yml` and `.md` files (including `--check-links` on
-Markdown), so malformed input never reaches your agent or your commit history.
+`.jsonl`, `.toml`, `.yaml`, `.yml`, `.md`, `.mdc`, `.html`, and `.htm` files
+(including `--check-links` on Markdown and HTML), so malformed input never
+reaches your agent or your commit history.
+
+With `--check-imports`, `.md` and `.mdc` files (such as `CLAUDE.md`, `AGENTS.md`,
+or `.cursor/rules/*.mdc`) are checked for local context imports written as `@path`:
+where those imports point and whether they resolve:
+
+- A token after `@` is checked when it starts with `./`, `../`, `/`, or `~/`, ends
+  in `.md`, `.mdc`, `.txt`, or `.rst`, or is a `dir/file` path whose leading
+  directory exists next to the importing file.
+- That rule ignores npm scopes (`@babel/core`), handles (`@alice`), and emails
+  (`user@example.com`). Bare extensionless filenames like `@README` are skipped
+  too — write `@./README` or `@README.md` to check them explicitly.
+- Relative targets resolve next to the importing file, `~/...` resolves under
+  your home directory, and a leading `/` resolves under the repository root
+  (nearest `.git` directory) unless it is an existing absolute file path.
+
+```bash
+python preflight.py --check-imports CLAUDE.md .cursor/rules/project.mdc
+```
 
 For Markdown context files (`AGENTS.md`, `docs/*.md`), add `--check-links` to
 fail loud on broken relative links and heading anchors, so agents never follow a dead file reference:

@@ -6,11 +6,13 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import contextlib
 import io
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from preflight import VERSION, check_html_links, is_excluded, HOOK_TEMPLATE, check_file, check_links, check_markers, main
+from preflight import (VERSION, HOOK_TEMPLATE, check_file, check_html_links, check_imports,
+                       check_links, check_markers, collect_files, is_excluded, main)
 
 
 class PreflightTests(unittest.TestCase):
@@ -496,6 +498,140 @@ class PreflightTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             code = main(["--check-markers", good])
         self.assertEqual(code, 0)
+
+
+
+
+class ContextImportTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = self.tmp.name
+
+    def write(self, rel, content=""):
+        full = os.path.join(self.root, rel)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(content)
+        return full
+
+    def test_valid_imports_and_non_import_mentions_pass(self):
+        self.write("rules.md", "rule body")
+        self.write("docs/style.md", "style")
+        md = self.write("CLAUDE.md", "\n".join([
+            "Read @./rules.md and @docs/style.md.",
+            "Ignore @babel/core @anthropic-ai/sdk and @someone plus `see @missing-inline.md`.",
+            "```md",
+            "@missing-fenced.md",
+            "```",
+        ]))
+        self.assertEqual(check_imports(md, open(md, encoding="utf-8").read()), [])
+
+    def test_missing_imports_report_exact_lines(self):
+        os.makedirs(os.path.join(self.root, "docs"), exist_ok=True)
+        md = self.write("CLAUDE.md", "\n".join([
+            "ok @README.md is missing so line 1 fails",
+            "mentions @alice and @babel/core and contact user@example.com pass",
+            "@missing/extra.txt also fails because of txt extension",
+        ]))
+        errs = check_imports(md, open(md, encoding="utf-8").read())
+        self.assertEqual(len(errs), 2, errs)
+        self.assertIn("at line 1: @README.md", errs[0])
+        self.assertIn("at line 3: @missing/extra.txt", errs[1])
+
+    def test_directory_target_and_root_slash_import(self):
+        os.makedirs(os.path.join(self.root, ".git"), exist_ok=True)
+        os.makedirs(os.path.join(self.root, "adir"), exist_ok=True)
+        self.write("top.md", "root doc")
+        md = self.write("sub/CLAUDE.md", "@../adir\n@/top.md\n")
+        errs = check_imports(md, open(md, encoding="utf-8").read())
+        self.assertEqual(len(errs), 1, errs)
+        self.assertIn("context import is not a file at line 1: @../adir", errs[0])
+
+    def test_mdc_and_cli_json_exit_codes(self):
+        mdc = self.write("rule.mdc", "---\nalwaysApply: true\n---\nUse @./missing.md\n")
+        proc = subprocess.run(
+            [sys.executable, "preflight.py", "--check-imports", "--json", mdc],
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(proc.returncode, 2)
+        data = json.loads(proc.stdout)
+        self.assertFalse(data["ok"])
+        self.assertTrue(any("missing context import" in e for e in data["errors"]))
+        good = self.write("good.md", "No imports here.\n")
+        proc2 = subprocess.run(
+            [sys.executable, "preflight.py", "--check-imports", good],
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(proc2.returncode, 0, proc2.stderr)
+
+    def test_import_flag_ignored_for_non_markdown(self):
+        j = self.write("conf.json", '{"ref": "@missing.md"}\n')
+        self.assertEqual(check_file(j, flag_imports=True), [])
+
+
+class HtmlCollectionAndHookTests(unittest.TestCase):
+    def test_html_and_mdc_included_in_dir_collection_and_links(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, "page.html"), "w", encoding="utf-8") as fh:
+                fh.write('<img src="./missing.png">\n')
+            with open(os.path.join(tmp, "rule.mdc"), "w", encoding="utf-8") as fh:
+                fh.write("rule\n")
+            found = {os.path.basename(p) for p in collect_files(tmp)}
+            self.assertEqual(found, {"page.html", "rule.mdc"}, found)
+            proc = subprocess.run(
+                [sys.executable, "preflight.py", "--dir", tmp, "--check-links"],
+                cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+            self.assertIn("broken local asset", proc.stderr)
+
+    def test_hook_regex_covers_html_and_mdc(self):
+        m = re.search(r"grep -E '([^']+)'", HOOK_TEMPLATE)
+        self.assertIsNotNone(m)
+        pattern = m.group(1)
+        for name in ("a.py", "b.md", "c.mdc", "d.html", "e.htm", "f.yml"):
+            self.assertIsNotNone(re.search(pattern, name), (name, pattern))
+        self.assertIsNone(re.search(pattern, "image.png"))
+
+
+class VersionAndMcpConsistencyTests(unittest.TestCase):
+    def test_pyproject_and_mcp_server_versions_match(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "pyproject.toml"), encoding="utf-8") as fh:
+            txt = fh.read()
+        m = re.search(r'(?m)^version\s*=\s*"([^"]+)"', txt)
+        self.assertIsNotNone(m)
+        self.assertEqual(m.group(1), VERSION)
+        self.assertIn("## " + VERSION, open(os.path.join(root, "CHANGELOG.md"), encoding="utf-8").read())
+        import mcp_server
+        init = mcp_server.handle_message({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+        self.assertEqual(init["result"]["serverInfo"]["version"], VERSION)
+        props = mcp_server.TOOLS[0]["inputSchema"]["properties"]
+        self.assertIn("check_imports", props)
+        self.assertIn("check_markers", props)
+
+    def test_mcp_tools_call_check_imports_and_markers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p1 = os.path.join(tmp, "CLAUDE.md")
+            with open(p1, "w", encoding="utf-8") as fh:
+                fh.write("Import @./does-not-exist.md\nTODO wire this up\n")
+            import mcp_server
+            resp = mcp_server.handle_message({
+                "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                "params": {"name": "preflight_files",
+                           "arguments": {"files": [p1], "check_imports": True, "check_markers": True}},
+            })
+            result = resp["result"]
+            self.assertTrue(result["isError"])
+            report = json.loads(result["content"][0]["text"])
+            self.assertFalse(report["ok"])
+            joined = "\n".join(report["errors"])
+            self.assertIn("missing context import", joined)
+            self.assertIn("unfinished marker TODO", joined)
 
 
 if __name__ == "__main__":

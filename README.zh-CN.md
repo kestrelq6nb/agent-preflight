@@ -20,12 +20,13 @@ python preflight.py --check-links --markdown summary.md docs/*.md   # 输出 Mar
 python preflight.py --check-links AGENTS.md docs/*.md               # 同时校验相对链接与标题锚点
 python preflight.py --check-links --dir . --exclude 'examples/bad.*' # 跳过故意构造的反例夹具
 python preflight.py --check-markers --staged                        # 拦截 TODO/FIXME/XXX/HACK 未完标记
+python preflight.py --check-imports CLAUDE.md AGENTS.md              # 校验 @路径 形式的本地上下文导入是否存在
 python preflight.py --version                                      # 输出 preflight <VERSION>
 python preflight.py --stdin --null --check-markers < raw_names.bin  # 由上游工具传入 NUL 分隔文件列表
 python preflight.py --exclude 'tmp/*' README.md examples/good.json  # --exclude 对所有文件来源生效
 ```
 
-选项说明：`--stdin` 从标准输入读取以换行分隔的文件路径，`--null` 配合 `--stdin` 使用 NUL（`\0`）分隔；`--exclude GLOB` 支持重复传入，对 `--dir`、`--staged`、`--stdin`、`--null` 与显式 `FILE` 参数统一生效；`--check-links` 与 `--check-markers` 均会跳过围栏代码块和行内代码段中的示例文本，避免误报。Composite Action 通过 `extra-args` 输入可透传任意附加参数（如 `--check-links --check-markers`）。
+选项说明：`--stdin` 从标准输入读取以换行分隔的文件路径，`--null` 配合 `--stdin` 使用 NUL（`\0`）分隔；`--exclude GLOB` 支持重复传入，对 `--dir`、`--staged`、`--stdin`、`--null` 与显式 `FILE` 参数统一生效；`--check-links`、`--check-markers` 与 `--check-imports` 均会跳过围栏代码块和行内代码段中的示例文本，避免误报。Composite Action 通过 `extra-args` 输入可透传任意附加参数（如 `--check-links --check-markers`）。
 
 退出码：`0` 表示全部通过；`2` 表示存在失败项（默认在 stderr 打印逐条错误，加 `--json` 时 stdout 输出结构化结果）。`--sarif PATH` 只写 SARIF 2.1.0 报告，不改变退出码，CI 可同时拦断与上传注解。`--markdown PATH` 输出包含状态、检查文件数与错误数的 Markdown 摘要，可追加到 `$GITHUB_STEP_SUMMARY`。
 
@@ -40,6 +41,10 @@ python preflight.py --exclude 'tmp/*' README.md examples/good.json  # --exclude 
 | `.jsonl` 某行截断 | `error: <path>: invalid JSONL at line N: ...`，退出 `2` |
 | `.toml` 解析错误 | `error: <path>: invalid TOML: ...`，退出 `2` |
 | 超过 `--max-bytes` | `error: <path>: N bytes exceeds limit M`，退出 `2` |
+| 本地链接或标题锚点失效（`--check-links`） | `error: <path>: broken local link at line N: <target>`，退出 `2` |
+| HTML 本地资源失效（`--check-links`） | `error: <path>: broken local asset at line N: <target>`，退出 `2` |
+| 未完标记（`--check-markers`） | `error: <path>: unfinished marker TODO at line N`，退出 `2` |
+| 上下文导入文件不存在（`--check-imports`） | `error: <path>: missing context import at line N: @<target>`，退出 `2` |
 
 ## 输出示例
 
@@ -66,7 +71,9 @@ python preflight.py examples/bad.json                     # 退出 2，非法 JS
 python preflight.py --dir tests --json                    # 退出 0，checked=1
 ```
 
-装了 `--install-hook` 之后，暂存的 `.py`、`.json`、`.jsonl` 与 `.toml` 会在提交前自动跑同一套检查，损坏的输入不会进入 Agent 上下文或提交历史。
+装了 `--install-hook` 之后，暂存的 `.py`、`.json`、`.jsonl`、`.toml`、`.yaml`、`.yml`、`.md`、`.mdc`、`.html`、`.htm` 会在提交前自动跑同一套检查（含 `--check-links`），损坏的输入不会进入 Agent 上下文或提交历史。
+
+加 `--check-imports` 时，会检查 `.md` 与 `.mdc` 规则文件（如 `CLAUDE.md`、`AGENTS.md`、`.cursor/rules/*.mdc`）里的 `@路径` 上下文导入：以 `./`、`../`、`/`、`~/` 开头，以 `.md`/`.mdc`/`.txt`/`.rst` 结尾，或首段目录在本地确实存在的 `目录/文件` 才会被当作导入路径；因此 `@babel/core` 这类 npm 包名、`@用户名` 和邮箱地址不会误报。相对路径按当前文件所在目录解析，`~/` 解析到用户目录，开头的 `/` 默认解析到仓库根目录（最近的 `.git` 目录）。
 
 ## 浏览器演示
 

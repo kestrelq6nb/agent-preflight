@@ -44,6 +44,8 @@ jobs:
         run: python preflight.py examples/bad.toml && exit 1 || test $? -eq 2
       - name: Verify local Markdown links
         run: python preflight.py --check-links README.md CONTRIBUTING.md SECURITY.md docs/*.md
+      - name: Verify context imports in repo rule docs
+        run: python preflight.py --check-imports README.md README.zh-CN.md
       - name: Verify no unfinished markers in repo docs and sources
         run: >-
           python preflight.py --check-markers --dir .

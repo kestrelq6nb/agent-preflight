@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.7.16
+
+- Add `--check-imports` to verify local `@path` context imports in `.md` and `.mdc` rule files (`CLAUDE.md`, `AGENTS.md`, Cursor rules); skips fenced code blocks, inline code spans, email addresses, and npm package scopes.
+- Include `.html`, `.htm`, and `.mdc` in `CHECK_EXTS` and the pre-commit hook file filter so `--dir`, `--staged`, and the hook reach HTML files for `--check-links` and Cursor `.mdc` rules (`.html` previously worked only for explicitly listed file arguments).
+- Sync `pyproject.toml` and MCP `serverInfo.version` with `preflight.VERSION` (previously `0.5.4` and `0.7.0`), expose `check_markers` and `check_imports` in the MCP `preflight_files` tool, and add regression tests for version consistency.
+
+## 0.7.15
+
+- `--check-links` validates local `href`/`src` asset paths in `.html` documents and fixed a stale release link in `docs/index.html`.
+
+## 0.7.14
+
+- `--exclude` matching is case-insensitive across platforms (`fnmatchcase` on lowercased paths).
+
+## 0.7.13
+
+- `--check-links` ignores example links inside inline code spans; READMEs document all CLI flags.
+
 ## 0.7.12
 
 - `--exclude` now applies uniformly to all file sources, including explicit `FILE` arguments.

@@ -30,7 +30,7 @@ import subprocess
 import sys
 from urllib.parse import unquote
 
-CHECK_EXTS = (".py", ".json", ".jsonl", ".toml", ".yaml", ".yml", ".md")
+CHECK_EXTS = (".py", ".json", ".jsonl", ".toml", ".yaml", ".yml", ".md", ".mdc", ".html", ".htm")
 SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv", ".mypy_cache", ".pytest_cache"}
 MD_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 HTML_ATTR_RE = re.compile(r"""(?:href|src)\s*=\s*["']([^"']+)["']""", re.I)
@@ -143,7 +143,78 @@ def check_markers(path, text):
     return errors
 
 
-def check_file(path, max_bytes=None, check_md_links=False, flag_markers=False):
+IMPORT_EXTS = (".md", ".mdc", ".txt", ".rst")
+IMPORT_TOKEN_RE = re.compile(r"(?<![\w.])@([^\s<>\"'`()\[\]]+)")
+
+
+def _project_root(path):
+    cur = os.path.dirname(os.path.abspath(path))
+    while True:
+        if os.path.isdir(os.path.join(cur, ".git")):
+            return cur
+        parent = os.path.dirname(cur)
+        if parent == cur:
+            return os.getcwd()
+        cur = parent
+
+
+def _resolve_import(path, target):
+    if target.startswith("~"):
+        resolved = os.path.expanduser(target)
+    elif target.startswith("/") or target.startswith("\\"):
+        if os.path.isfile(target):
+            return os.path.normpath(target)
+        resolved = os.path.join(_project_root(path), target.lstrip("/\\"))
+    else:
+        base = os.path.dirname(os.path.abspath(path))
+        resolved = os.path.join(base, target)
+    return os.path.normpath(resolved)
+
+
+def _is_import_candidate(path, tok):
+    if not tok or "@" in tok:
+        return False
+    norm = tok.lower().replace("\\", "/")
+    if norm.startswith(("./", "../", "~/", "/")):
+        return True
+    if os.path.splitext(norm)[1] in IMPORT_EXTS:
+        return True
+    if "/" in norm:
+        first_seg = norm.split("/", 1)[0]
+        if first_seg in (".", "..", "~"):
+            return True
+        base = os.path.dirname(os.path.abspath(path))
+        return os.path.isdir(os.path.join(base, first_seg))
+    return False
+
+
+def check_imports(path, text):
+    """Return errors for missing local @path context imports in Markdown rule files."""
+    errors = []
+    in_fence = False
+    for lineno, line in enumerate(text.splitlines(), 1):
+        stripped = line.lstrip()
+        if stripped.startswith("```") or stripped.startswith("~~~"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        code_free = re.sub(r"`[^`]*`", "", line)
+        for match in IMPORT_TOKEN_RE.finditer(code_free):
+            tok = match.group(1).rstrip(",;:!?")
+            if tok.endswith("."):
+                tok = tok[:-1]
+            if not _is_import_candidate(path, tok):
+                continue
+            resolved = _resolve_import(path, tok)
+            if os.path.exists(resolved) and not os.path.isfile(resolved):
+                errors.append("error: %s: context import is not a file at line %d: @%s" % (path, lineno, tok))
+            elif not os.path.isfile(resolved):
+                errors.append("error: %s: missing context import at line %d: @%s" % (path, lineno, tok))
+    return errors
+
+
+def check_file(path, max_bytes=None, check_md_links=False, flag_markers=False, flag_imports=False):
     """Return a list of error strings for a single file (empty means pass)."""
     errors = []
     if not os.path.isfile(path):
@@ -204,12 +275,14 @@ def check_file(path, max_bytes=None, check_md_links=False, flag_markers=False):
                 yaml.safe_load(text)
             except yaml.YAMLError as exc:
                 errors.append("error: %s: invalid YAML: %s" % (path, exc))
-    if check_md_links and ext == ".md":
+    if check_md_links and ext in (".md", ".mdc"):
         errors.extend(check_links(path, text))
     if check_md_links and ext in (".html", ".htm"):
         errors.extend(check_html_links(path, text))
     if flag_markers:
         errors.extend(check_markers(path, text))
+    if flag_imports and ext in (".md", ".mdc"):
+        errors.extend(check_imports(path, text))
     return errors
 
 
@@ -217,7 +290,7 @@ HOOK_TEMPLATE = """#!/usr/bin/env sh
 # Installed by preflight.py --install-hook
 set -e
 ROOT=$(git rev-parse --show-toplevel)
-FILES=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\\.(py|json|jsonl|toml|yaml|yml|md)$' || true)
+FILES=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\\.(py|json|jsonl|toml|yaml|yml|md|mdc|html|htm)$' || true)
 if [ -n "$FILES" ]; then
     if command -v python3 >/dev/null 2>&1; then
         PY=python3
@@ -336,7 +409,7 @@ def write_markdown(path, errors, checked):
         handle.write("\n".join(lines))
 
 
-VERSION = "0.7.15"
+VERSION = "0.7.16"
 
 
 def main(argv=None):
@@ -346,6 +419,8 @@ def main(argv=None):
     parser.add_argument("--check-links", action="store_true", help="verify local markdown links in .md files")
     parser.add_argument("--check-markers", action="store_true",
                         help="fail on unfinished work markers (TODO/FIXME/XXX/HACK) in checked files")
+    parser.add_argument("--check-imports", action="store_true",
+                        help="verify local @path context imports in .md/.mdc rule files")
     parser.add_argument("--json", action="store_true", help="emit machine-readable JSON results")
     parser.add_argument("--sarif", metavar="PATH", default=None, help="write a SARIF 2.1.0 report to PATH")
     parser.add_argument("--markdown", metavar="PATH", default=None, help="write a Markdown summary report to PATH")
@@ -412,7 +487,7 @@ def main(argv=None):
         args.files = staged
         errors = []
         for path in args.files:
-            errors.extend(check_file(path, args.max_bytes, args.check_links, args.check_markers))
+            errors.extend(check_file(path, args.max_bytes, args.check_links, args.check_markers, args.check_imports))
         if args.sarif:
             write_sarif(args.sarif, errors)
         if args.markdown:
@@ -439,7 +514,7 @@ def main(argv=None):
         parser.error("provide at least one FILE, --dir DIR, or --install-hook")
     errors = []
     for path in args.files:
-        errors.extend(check_file(path, args.max_bytes, args.check_links, args.check_markers))
+        errors.extend(check_file(path, args.max_bytes, args.check_links, args.check_markers, args.check_imports))
     if args.sarif:
         write_sarif(args.sarif, errors)
     if args.markdown:

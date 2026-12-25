@@ -11,12 +11,12 @@ before reading them and fail loud on broken or truncated context.
 import json
 import sys
 
-from preflight import check_file
+from preflight import VERSION, check_file
 
 PROTOCOL_VERSION = "2024-11-05"
 TOOLS = [{
     "name": "preflight_files",
-    "description": "Check that files exist, decode as UTF-8, and parse by extension; optionally verify local Markdown links. Returns a JSON report with exit-style ok flag and errors.",
+    "description": "Check that files exist, decode as UTF-8, and parse by extension; optionally verify local links, context imports, and unfinished markers. Returns a JSON report with exit-style ok flag and errors.",
     "inputSchema": {
         "type": "object",
         "properties": {
@@ -31,7 +31,17 @@ TOOLS = [{
             },
             "check_links": {
                 "type": "boolean",
-                "description": "Verify local Markdown links in .md files",
+                "description": "Verify local Markdown links in .md files and asset links in .html files",
+                "default": False,
+            },
+            "check_markers": {
+                "type": "boolean",
+                "description": "Fail on unfinished work markers (TODO/FIXME/XXX/HACK)",
+                "default": False,
+            },
+            "check_imports": {
+                "type": "boolean",
+                "description": "Verify local @path context imports in .md/.mdc rule files",
                 "default": False,
             },
         },
@@ -54,7 +64,7 @@ def handle_message(message):
             "result": {
                 "protocolVersion": PROTOCOL_VERSION,
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "agent-preflight", "version": "0.7.0"},
+                "serverInfo": {"name": "agent-preflight", "version": VERSION},
             },
         }
     if method == "ping":
@@ -71,7 +81,7 @@ def handle_message(message):
             return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32602, "message": "files must be a string array"}}
         errors = []
         for path in files:
-            errors.extend(check_file(path, args.get("max_bytes"), bool(args.get("check_links"))))
+            errors.extend(check_file(path, args.get("max_bytes"), bool(args.get("check_links")), bool(args.get("check_markers")), bool(args.get("check_imports"))))
         report = {"ok": not errors, "checked": len(files), "errors": errors}
         return {
             "jsonrpc": "2.0", "id": req_id,
