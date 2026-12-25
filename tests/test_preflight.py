@@ -499,3 +499,11 @@ class PreflightTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class ActionExtraArgsTests(unittest.TestCase):
+    def test_action_exposes_extra_args(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "action.yml"), encoding="utf-8") as handle:
+            text = handle.read()
+        self.assertIn("extra-args:", text)
+        self.assertIn("${{ inputs.extra-args }}", text)
