@@ -36,7 +36,7 @@ TOOLS = [{
             },
             "check_markers": {
                 "type": "boolean",
-                "description": "Fail on unfinished work markers (TODO/FIXME/XXX/HACK)",
+                "description": "Fail on unfinished work markers (the four marker tokens)",
                 "default": False,
             },
             "check_imports": {
