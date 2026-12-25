@@ -9,7 +9,7 @@ import contextlib
 import io
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from preflight import HOOK_TEMPLATE, check_file, main
+from preflight import HOOK_TEMPLATE, check_file, check_links, main
 
 
 class PreflightTests(unittest.TestCase):
@@ -427,6 +427,24 @@ class PreflightTests(unittest.TestCase):
         self.assertIn("- Status: PASS", text)
         self.assertIn("- Files checked: 1", text)
         self.assertIn("- Errors: 0", text)
+
+    def test_check_links_validates_same_file_anchor(self):
+        good = self.write("README.md", "# Quick Start\n\n## Usage Notes\n\n[yes](#usage-notes) [top](#top)\n")
+        self.assertEqual(check_links(good, open(good, encoding="utf-8").read()), [])
+        bad = self.write("BAD.md", "# Quick Start\n\n[missing](#no-such-section)\n")
+        errors = check_links(bad, open(bad, encoding="utf-8").read())
+        self.assertEqual(len(errors), 1)
+        self.assertIn("broken anchor", errors[0])
+
+    def test_check_links_validates_cross_file_anchor(self):
+        os.makedirs(os.path.join(self.dir, "docs"), exist_ok=True)
+        target = self.write("docs/Guide.md", "# Install Guide\n\n## Step One\n")
+        good = self.write("README.md", "[ok](docs/Guide.md#step-one)\n")
+        self.assertEqual(check_links(good, open(good, encoding="utf-8").read()), [])
+        bad = self.write("BAD.md", "[nope](docs/Guide.md#step-two)\n")
+        errors = check_links(bad, open(bad, encoding="utf-8").read())
+        self.assertEqual(len(errors), 1)
+        self.assertIn("broken anchor", errors[0])
 
 
 if __name__ == "__main__":
