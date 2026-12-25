@@ -582,3 +582,14 @@ class ChineseReadmeDocumentsCliFlags(unittest.TestCase):
         self.assertTrue(flags)
         missing = [f for f in flags if f not in doc]
         self.assertEqual(missing, [], "undocumented flags in README.zh-CN.md: %s" % ", ".join(missing))
+
+
+class EnglishReadmeDocumentsCliFlags(unittest.TestCase):
+    def test_all_cli_flags_documented(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        src = open(os.path.join(root, "preflight.py"), encoding="utf-8").read()
+        doc = open(os.path.join(root, "README.md"), encoding="utf-8").read()
+        flags = sorted(set(re.findall(r'add_argument\(\s*["\'](--[a-z-]+)["\']', src)))
+        self.assertTrue(flags)
+        missing = [f for f in flags if f not in doc]
+        self.assertEqual(missing, [], "undocumented flags in README.md: %s" % ", ".join(missing))
