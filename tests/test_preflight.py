@@ -10,7 +10,7 @@ import contextlib
 import io
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from preflight import VERSION, HOOK_TEMPLATE, check_file, check_links, check_markers, main
+from preflight import VERSION, is_excluded, HOOK_TEMPLATE, check_file, check_links, check_markers, main
 
 
 class PreflightTests(unittest.TestCase):
@@ -593,3 +593,10 @@ class EnglishReadmeDocumentsCliFlags(unittest.TestCase):
         self.assertTrue(flags)
         missing = [f for f in flags if f not in doc]
         self.assertEqual(missing, [], "undocumented flags in README.md: %s" % ", ".join(missing))
+
+
+class ExcludeCaseTests(unittest.TestCase):
+    def test_exclude_is_case_insensitive_on_all_platforms(self):
+        self.assertTrue(is_excluded("Examples/Bad.json", ["examples/bad.*"]))
+        self.assertTrue(is_excluded("docs/README.MD", ["Docs/*.md"]))
+        self.assertFalse(is_excluded("examples/good.json", ["examples/bad.*"]))
