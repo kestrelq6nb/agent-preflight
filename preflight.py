@@ -91,7 +91,21 @@ def check_links(path, text):
     return errors
 
 
-def check_file(path, max_bytes=None, check_md_links=False):
+DEFAULT_MARKERS = ("TODO", "FIXME", "XXX", "HACK")
+MARKER_RE = re.compile(r"\b(?:TODO|FIXME|XXX|HACK)\b")
+
+
+def check_markers(path, text):
+    """Return errors for unfinished work markers in a file."""
+    errors = []
+    for lineno, line in enumerate(text.splitlines(), 1):
+        match = MARKER_RE.search(line)
+        if match:
+            errors.append("error: %s: unfinished marker %s at line %d" % (path, match.group(0), lineno))
+    return errors
+
+
+def check_file(path, max_bytes=None, check_md_links=False, flag_markers=False):
     """Return a list of error strings for a single file (empty means pass)."""
     errors = []
     if not os.path.isfile(path):
@@ -154,6 +168,8 @@ def check_file(path, max_bytes=None, check_md_links=False):
                 errors.append("error: %s: invalid YAML: %s" % (path, exc))
     if check_md_links and ext == ".md":
         errors.extend(check_links(path, text))
+    if flag_markers:
+        errors.extend(check_markers(path, text))
     return errors
 
 
@@ -276,7 +292,7 @@ def write_markdown(path, errors, checked):
         handle.write("\n".join(lines))
 
 
-VERSION = "0.7.4"
+VERSION = "0.7.5"
 
 
 def main(argv=None):
@@ -284,6 +300,8 @@ def main(argv=None):
     parser.add_argument("--version", action="version", version="preflight " + VERSION)
     parser.add_argument("--max-bytes", type=int, default=None, help="reject files larger than N bytes")
     parser.add_argument("--check-links", action="store_true", help="verify local markdown links in .md files")
+    parser.add_argument("--check-markers", action="store_true",
+                        help="fail on unfinished work markers (TODO/FIXME/XXX/HACK) in checked files")
     parser.add_argument("--json", action="store_true", help="emit machine-readable JSON results")
     parser.add_argument("--sarif", metavar="PATH", default=None, help="write a SARIF 2.1.0 report to PATH")
     parser.add_argument("--markdown", metavar="PATH", default=None, help="write a Markdown summary report to PATH")
@@ -350,7 +368,7 @@ def main(argv=None):
         args.files = staged
         errors = []
         for path in args.files:
-            errors.extend(check_file(path, args.max_bytes, args.check_links))
+            errors.extend(check_file(path, args.max_bytes, args.check_links, args.check_markers))
         if args.sarif:
             write_sarif(args.sarif, errors)
         if args.markdown:
@@ -375,7 +393,7 @@ def main(argv=None):
         parser.error("provide at least one FILE, --dir DIR, or --install-hook")
     errors = []
     for path in args.files:
-        errors.extend(check_file(path, args.max_bytes, args.check_links))
+        errors.extend(check_file(path, args.max_bytes, args.check_links, args.check_markers))
     if args.sarif:
         write_sarif(args.sarif, errors)
     if args.markdown:
