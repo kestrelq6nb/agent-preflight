@@ -477,6 +477,10 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(check_file(bad), [])
         self.assertEqual(len(check_file(bad, None, False, True)), 2)
 
+    def test_check_markers_ignores_code_spans_and_fences(self):
+        doc = self.write("GUIDE.md", "# Guide\n\nUse `TODO` as a marker.\n\n```\nFIXME in example\n```\n")
+        self.assertEqual(check_markers(doc, open(doc, encoding="utf-8").read()), [])
+
     def test_check_markers_cli_exit_code(self):
         bad = self.write("BAD.json", '{"note": "XXX"}\n')
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
