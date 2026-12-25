@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.4
+
+- Add repeatable `--exclude GLOB` to skip matching paths or basenames under `--dir` and `--staged`, so intentional negative fixtures no longer break full-tree checks; 34 Python tests + 5 Node tests total.
+
 ## 0.7.3
 
 - `--check-links` now validates GitHub-style heading anchors for same-file and cross-file Markdown links (`#top` and `#L123` remain valid); 33 Python tests + 5 Node tests total.
