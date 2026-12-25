@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.10
+
+- `--exclude` now also applies to `--stdin`/`-z` path lists so hook pipelines can skip fixtures cleanly.
+
 ## 0.7.9
 
 - Add `docs/ci-recipes.md` with six copy-pasteable CI/hook/stdin/exclude/byte-budget recipes and link it from `README.md`.
