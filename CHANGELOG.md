@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.3
+
+- `--check-links` now validates GitHub-style heading anchors for same-file and cross-file Markdown links (`#top` and `#L123` remain valid); 33 Python tests + 5 Node tests total.
+
 ## 0.7.2
 
 - Add `--markdown PATH` to emit a PASS/FAIL summary with file and error counts for CI job summaries; wire it into CI next to SARIF; 31 Python tests + 5 Node tests total.
