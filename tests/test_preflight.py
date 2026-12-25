@@ -446,6 +446,18 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn("broken anchor", errors[0])
 
+    def test_exclude_skips_bad_examples_in_dir(self):
+        os.makedirs(os.path.join(self.dir, "examples"), exist_ok=True)
+        self.write("examples/good.json", '{"ok": true}\n')
+        self.write("examples/bad.json", "{broken\n")
+        self.write("README.md", "# Example\n")
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            code = main(["--dir", self.dir, "--exclude", "examples/bad.*"])
+        self.assertEqual(code, 0)
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            code = main(["--dir", self.dir])
+        self.assertEqual(code, 2)
+
 
 if __name__ == "__main__":
     unittest.main()
