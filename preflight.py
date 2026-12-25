@@ -276,8 +276,12 @@ def write_markdown(path, errors, checked):
         handle.write("\n".join(lines))
 
 
+VERSION = "0.7.4"
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Fail-loud preflight for coding-agent file tasks")
+    parser.add_argument("--version", action="version", version="preflight " + VERSION)
     parser.add_argument("--max-bytes", type=int, default=None, help="reject files larger than N bytes")
     parser.add_argument("--check-links", action="store_true", help="verify local markdown links in .md files")
     parser.add_argument("--json", action="store_true", help="emit machine-readable JSON results")
