@@ -2,7 +2,7 @@
 
 ## 0.7.5
 
-- Add `--check-markers` to fail loud on unfinished work markers (`TODO`, `FIXME`, `XXX`, `HACK`) across `--dir`, `--staged`, `--stdin` and explicit file modes, so incomplete handoff files are caught before context is passed to a coding agent; 36 Python tests + 5 Node tests total.
+- Add `--check-markers` to fail loud on unfinished work markers (`TODO`, `FIXME`, `XXX`, `HACK`) across `--dir`, `--staged`, `--stdin` and explicit file modes, so incomplete handoff files are caught before context is passed to a coding agent; ignores inline code spans and fenced code blocks so documentation can describe the gate without self-triggering; adds Pattern 4 to `docs/fail-loud-patterns.md`; 37 Python tests + 5 Node tests total.
 
 ## 0.7.4
 
