@@ -40,6 +40,8 @@ jobs:
         run: python preflight.py examples/bad.json && exit 1 || test $? -eq 2
       - name: Verify YAML fail-loud example
         run: python preflight.py examples/bad.yaml && exit 1 || test $? -eq 2
+      - name: Verify TOML fail-loud example
+        run: python preflight.py examples/bad.toml && exit 1 || test $? -eq 2
       - name: Verify local Markdown links
         run: python preflight.py --check-links README.md CONTRIBUTING.md SECURITY.md docs/*.md
       - name: Generate SARIF report
