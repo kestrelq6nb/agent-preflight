@@ -2,7 +2,7 @@
 
 ## 0.7.4
 
-- Add repeatable `--exclude GLOB` to skip matching paths or basenames under `--dir` and `--staged`, so intentional negative fixtures no longer break full-tree checks; 34 Python tests + 5 Node tests total.
+- Add repeatable `--exclude GLOB` to skip matching paths or basenames under `--dir` and `--staged`, so intentional negative fixtures no longer break full-tree checks, and `--version` reporting `preflight 0.7.4`; 34 Python tests + 5 Node tests total.
 
 ## 0.7.3
 
