@@ -40,6 +40,20 @@ Keep one contract in the repo and let a pre-commit hook enforce it:
 python preflight.py --install-hook
 ```
 
+## Pattern 4: unfinished markers become "done" handoffs
+
+A file with `TODO`, `FIXME`, `XXX`, or `HACK` can still parse cleanly and be
+handed to the next agent as if the work were finished. The opt-in marker gate
+fails loud with the exact token and line before that handoff:
+
+```bash
+python preflight.py --check-markers --staged
+```
+
+Combine it with `--dir` or `--stdin -z` in CI when a repo wants to forbid
+unfinished markers in context documents, and use `--exclude` to allow known
+negative fixtures.
+
 ## Wiring into agent CLIs
 
 Any agent runner that supports a pre-tool hook can call the checker with the
