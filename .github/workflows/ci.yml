@@ -72,3 +72,8 @@ jobs:
         uses: ./
         with:
           paths: "README.md CONTRIBUTING.md examples/good.json examples/good.yaml"
+      - name: Exercise extra-args (links + markers)
+        uses: ./
+        with:
+          paths: "README.md CONTRIBUTING.md docs/fail-loud-patterns.md docs/mcp-setup.md"
+          extra-args: "--check-links --check-markers"
