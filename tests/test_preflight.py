@@ -74,6 +74,13 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn("UTF-32 (BOM detected)", errors[0])
 
+    def test_utf16_without_bom_reports_nul_bytes(self):
+        path = self.write("rules-nobom.md", "hello".encode("utf-16-le"))
+        errors = check_file(path)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("NUL bytes", errors[0])
+        self.assertIn("UTF-16", errors[0])
+
     def test_max_bytes_rejects_large_file(self):
         path = self.write("big.txt", "a" * 50)
         self.assertEqual(check_file(path, max_bytes=100), [])
