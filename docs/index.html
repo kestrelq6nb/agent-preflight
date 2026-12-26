@@ -16,7 +16,7 @@
   </style>
 </head>
 <body>
-  <h1>agent-preflight <small style="font-size:.85rem;color:#57606a">v0.7.21</small></h1>
+  <h1>agent-preflight <small style="font-size:.85rem;color:#57606a">v0.7.22</small></h1>
   <p>A tiny fail-loud preflight checker for coding-agent file tasks.</p>
   <p>Most coding-agent failures are not model failures: an unreadable file, a truncated UTF-8
   stream, or invalid JSON silently becomes empty context, and the agent keeps guessing.
@@ -41,6 +41,6 @@ agent-preflight README.md tests/test_preflight.py</pre>
   </table>
   <p><code>--install-hook</code> adds a git pre-commit hook that runs the same checks on staged <code>.py</code>, <code>.json</code>, <code>.jsonl</code>, <code>.toml</code>, <code>.yaml</code>, <code>.yml</code>, <code>.md</code>, <code>.mdc</code>, <code>.html</code> and <code>.htm</code> files (including local link and HTML asset checks with <code>--check-links</code>). <code>--staged</code> runs that check once now (empty index exits 0; outside a git work tree it fails loud with exit 2).</p>
   <p>In CI a fresh checkout has an empty git index, so prefer <code>--dir</code> or explicit paths; see <a href="https://github.com/kestrelq6nb/agent-preflight/blob/main/examples/github-actions.yml">examples/github-actions.yml</a>.</p>
-  <p>Source, tests and CI: <a href="https://github.com/kestrelq6nb/agent-preflight">repository root</a> · <a href="https://github.com/kestrelq6nb/agent-preflight/blob/main/README.zh-CN.md">中文说明</a> · <a href="https://github.com/kestrelq6nb/agent-preflight/releases/tag/v0.7.21">latest release</a> · MIT License.</p>
+  <p>Source, tests and CI: <a href="https://github.com/kestrelq6nb/agent-preflight">repository root</a> · <a href="https://github.com/kestrelq6nb/agent-preflight/blob/main/README.zh-CN.md">中文说明</a> · <a href="https://github.com/kestrelq6nb/agent-preflight/releases/tag/v0.7.22">latest release</a> · MIT License.</p>
 </body>
 </html>
