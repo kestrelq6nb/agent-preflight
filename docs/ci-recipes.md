@@ -6,7 +6,7 @@ Copy-pasteable configurations for `agent-preflight` in GitHub Actions.
 
 ```yaml
 - name: Preflight docs
-  uses: kestrelq6nb/agent-preflight@v0.7.9
+  uses: kestrelq6nb/agent-preflight@v0.7.22
   with:
     paths: "README.md CONTRIBUTING.md docs/*.md"
     extra-args: "--check-links --check-markers"
