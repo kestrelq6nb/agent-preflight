@@ -56,6 +56,7 @@ python preflight.py AGENTS.md src/config.json || exit 2
 | `.toml` parse error | `error: <path>: invalid TOML: ...`, exit `2` |
 | `.yaml`/`.yml` parse error | `error: <path>: invalid YAML: ...`, exit `2` |
 | `.yaml`/`.yml` with custom tags (e.g. MkDocs `!!python/name:...`) | accepted: unknown tags are parsed structurally, no error |
+| File decodes as UTF-8 but contains NUL bytes (BOM-less UTF-16/UTF-32) | `error: <path>: file contains NUL bytes (likely UTF-16 or UTF-32 without BOM); convert to UTF-8`, exit `2` |
 | Size over `--max-bytes` | `error: <path>: N bytes exceeds limit M`, exit `2` |
 | Broken local Markdown link with `--check-links` | `error: <path>: broken local link at line N: <target>`, exit `2` |
 | Broken Markdown heading anchor with `--check-links` | `error: <path>: broken anchor at line N: #<slug>`, exit `2` |
@@ -159,7 +160,7 @@ The zero-dependency server exposes `preflight_files`; see
 Gate pull requests in any repository with the composite action in `action.yml`:
 
 ```yaml
-- uses: kestrelq6nb/agent-preflight@v0.7.22
+- uses: kestrelq6nb/agent-preflight@v0.7.23
   with:
     paths: "AGENTS.md docs/ .github/workflows/ci.yml"
 ```
