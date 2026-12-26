@@ -38,6 +38,35 @@ HEADING_RE = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$")
 IMPLICIT_ANCHORS = {"top"}
 
 
+def _yaml_permissive_loader(yaml):
+    """Return a cached SafeLoader subclass that tolerates unknown YAML tags.
+
+    YAML lets documents use application-specific tags such as MkDocs'
+    ``!!python/name:...``; PyYAML's ``safe_load`` rejects those as unknown
+    constructors. Unknown tags are parsed structurally instead so valid YAML
+    with custom tags does not fail preflight.
+    """
+    cls = getattr(_yaml_permissive_loader, "_cached", None)
+    if cls is not None:
+        return cls
+
+    class _Loader(yaml.SafeLoader):
+        pass
+
+    def _construct_unknown(loader, suffix, node):
+        if isinstance(node, yaml.ScalarNode):
+            return loader.construct_scalar(node)
+        if isinstance(node, yaml.SequenceNode):
+            return loader.construct_sequence(node, deep=True)
+        if isinstance(node, yaml.MappingNode):
+            return loader.construct_mapping(node, deep=True)
+        return None
+
+    _Loader.add_multi_constructor("", _construct_unknown)
+    _yaml_permissive_loader._cached = _Loader
+    return _Loader
+
+
 def heading_slug(text):
     """Return a GitHub-style anchor slug for a Markdown heading."""
     slug = re.sub(r"[^\w\s-]", "", text, flags=re.UNICODE).strip().lower()
@@ -284,8 +313,13 @@ def check_file(path, max_bytes=None, check_md_links=False, flag_markers=False, f
         if yaml is not None:
             try:
                 yaml.safe_load(text)
-            except yaml.YAMLError as exc:
-                errors.append("error: %s: invalid YAML: %s" % (path, exc))
+            except yaml.YAMLError:
+                # Tags such as MkDocs' !!python/name:... are valid YAML but
+                # unknown to safe_load; fall back to structural parsing.
+                try:
+                    yaml.load(text, Loader=_yaml_permissive_loader(yaml))
+                except yaml.YAMLError as exc:
+                    errors.append("error: %s: invalid YAML: %s" % (path, exc))
     if check_md_links and ext in (".md", ".mdc"):
         errors.extend(check_links(path, text))
     if check_md_links and ext in (".html", ".htm"):
@@ -420,7 +454,7 @@ def write_markdown(path, errors, checked):
         handle.write("\n".join(lines))
 
 
-VERSION = "0.7.21"
+VERSION = "0.7.22"
 
 
 def main(argv=None):
