@@ -416,14 +416,15 @@ def write_markdown(path, errors, checked):
         handle.write("\n".join(lines))
 
 
-VERSION = "0.7.17"
+VERSION = "0.7.18"
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Fail-loud preflight for coding-agent file tasks")
     parser.add_argument("--version", action="version", version="preflight " + VERSION)
     parser.add_argument("--max-bytes", type=int, default=None, help="reject files larger than N bytes")
-    parser.add_argument("--check-links", action="store_true", help="verify local markdown links in .md files")
+    parser.add_argument("--check-links", action="store_true",
+                        help="verify local Markdown links and HTML href/src assets in .md/.html files")
     parser.add_argument("--check-markers", action="store_true",
                         help="fail on unfinished work markers (TODO/FIXME/XXX/HACK) in checked files")
     parser.add_argument("--check-imports", action="store_true",
