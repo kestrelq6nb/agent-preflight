@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.17
+
+- `--check-links` now ignores fenced code blocks (` ``` ` and `~~~`) in `.html` documents, matching Markdown/Marker/Import checks; HTML usage examples embedded in documentation no longer trigger false broken-asset errors.
+
 ## 0.7.16
 
 - Add `--check-imports` to verify local `@path` context imports in `.md` and `.mdc` rule files (`CLAUDE.md`, `AGENTS.md`, Cursor rules); skips fenced code blocks, inline code spans, email addresses, and npm package scopes.
