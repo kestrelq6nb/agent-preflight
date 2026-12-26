@@ -357,6 +357,19 @@ class PreflightTests(unittest.TestCase):
         self.assertIn("paths", data["inputs"])
         self.assertTrue(any("preflight.py" in s.get("run", "") for s in data["runs"]["steps"]))
 
+    @unittest.skipUnless(importlib.util.find_spec("yaml"), "PyYAML not installed")
+    def test_yaml_custom_tag_is_valid(self):
+        mkdocs = os.path.join(self.dir, "mkdocs.yml")
+        with open(mkdocs, "w", encoding="utf-8") as h:
+            h.write("markdown_extensions:\n  - pymdownx.superfences:\n      format: !!python/name:pymdownx.superfences.fence_code_format\n")
+        self.assertEqual(check_file(mkdocs), [])
+        bad = os.path.join(self.dir, "bad_tag.yaml")
+        with open(bad, "w", encoding="utf-8") as h:
+            h.write("x: !!python/name:foo.Bar [1, 2\n")
+        errs = check_file(bad)
+        self.assertEqual(len(errs), 1)
+        self.assertIn("invalid YAML", errs[0])
+
     def test_check_links_detects_broken_local_target(self):
         good = os.path.join(self.dir, "links.md")
         with open(good, "w", encoding="utf-8") as h:
