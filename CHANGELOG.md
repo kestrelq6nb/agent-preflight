@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.22
+
+- Accept YAML files that use custom tags (e.g. MkDocs' `!!python/name:...`) instead of failing with `invalid YAML`: unknown tags are parsed structurally after `safe_load` rejects them; genuinely malformed YAML still fails.
+- Add a regression test for custom YAML tags and one for malformed tagged YAML.
+
 ## 0.7.21
 
 - Report UTF-16 and UTF-32 files by BOM with an actionable message (`file is UTF-16 (BOM detected); convert to UTF-8`) instead of a generic `invalid UTF-8 at byte 0`.
