@@ -177,6 +177,13 @@ node --test tests/test_preflight_web.js
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution checklist.
 Security reports: [SECURITY.md](SECURITY.md). Citation metadata: [CITATION.cff](CITATION.cff).
 
+## Where this comes from
+
+- [openai/codex#70803](https://github.com/openai/codex/issues/70803) — a UTF-16 `AGENTS.md` written from PowerShell reaches the model with NULs between the letters, and the run keeps going.
+- [google-gemini/gemini-cli#31067](https://github.com/google-gemini/gemini-cli/issues/31067) — `GEMINI.md` and its imports saved as UTF-16 arrive broken.
+
+Both are the same failure mode this checker gates: the file never reaches the model intact, yet nothing stops the run. BOM'd UTF-16/UTF-32 gets an explicit message, and v0.7.23 also rejects the BOM-less case where the bytes decode as UTF-8 but contain NULs.
+
 ## License
 
 MIT
