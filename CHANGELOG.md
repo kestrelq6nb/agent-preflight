@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.21
+
+- Report UTF-16 and UTF-32 files by BOM with an actionable message (`file is UTF-16 (BOM detected); convert to UTF-8`) instead of a generic `invalid UTF-8 at byte 0`.
+- Add tests for UTF-16 and UTF-32 BOM detection; adjust the plain invalid-UTF-8 test fixture so it no longer looks like a UTF-16 BOM.
+
 ## 0.7.20
 
 - Update `examples/github-actions.yml` to pass `--check-links` in both the direct CLI job and the composite action (`extra-args`), and pin the composite action example to `v0.7.20` instead of the stale `v0.6.0`.
