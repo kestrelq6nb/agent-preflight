@@ -828,3 +828,20 @@ class CliHelpAccuracyTests(unittest.TestCase):
         self.assertIn("kestrelq6nb/agent-preflight@v" + VERSION, text)
         self.assertEqual(text.count("--check-links"), 2,
                          "both the CLI job and composite action must enable link checks")
+        self.assertEqual(text.count("--check-links"), 2,
+                         "both the CLI job and composite action must enable link checks")
+
+    def test_docs_pin_current_action_version(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        files = [os.path.join(root, "README.md"), os.path.join(root, "CONTRIBUTING.md"),
+                 os.path.join(root, "examples", "github-actions.yml")]
+        docs = os.path.join(root, "docs")
+        files += [os.path.join(docs, n) for n in os.listdir(docs) if n.endswith(".md")]
+        found = 0
+        for path in files:
+            text = open(path, encoding="utf-8").read()
+            for m in re.finditer(r"kestrelq6nb/agent-preflight@v([0-9][0-9A-Za-z.\-]*)", text):
+                found += 1
+                self.assertEqual(m.group(1), VERSION,
+                                 "%s pins stale action ref v%s" % (path, m.group(1)))
+        self.assertGreaterEqual(found, 4)
