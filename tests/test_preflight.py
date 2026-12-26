@@ -56,10 +56,23 @@ class PreflightTests(unittest.TestCase):
         self.assertIn("invalid JSON", errors[0])
 
     def test_invalid_utf8_fails(self):
-        path = self.write("bad.txt", b"\xff\xfe")
+        path = self.write("bad.txt", b"ok\xff\xfe")
         errors = check_file(path)
         self.assertEqual(len(errors), 1)
         self.assertIn("invalid UTF-8", errors[0])
+
+    def test_utf16_bom_reports_actionable_message(self):
+        path = self.write("rules.md", "hello".encode("utf-16"))
+        errors = check_file(path)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("UTF-16 (BOM detected)", errors[0])
+        self.assertIn("convert to UTF-8", errors[0])
+
+    def test_utf32_bom_reported_before_utf16(self):
+        path = self.write("rules.md", "hello".encode("utf-32"))
+        errors = check_file(path)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("UTF-32 (BOM detected)", errors[0])
 
     def test_max_bytes_rejects_large_file(self):
         path = self.write("big.txt", "a" * 50)
