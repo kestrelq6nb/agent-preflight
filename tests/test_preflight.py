@@ -772,3 +772,14 @@ class HtmlAssetLinkTests(unittest.TestCase):
             errs = check_html_links(doc, open(doc, encoding="utf-8").read())
             self.assertEqual(len(errs), 1)
             self.assertIn("real-missing.js", errs[0])
+
+
+class CliHelpAccuracyTests(unittest.TestCase):
+    def test_check_links_help_documents_html_assets(self):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf), self.assertRaises(SystemExit) as ctx:
+            main(["--help"])
+        self.assertEqual(ctx.exception.code, 0)
+        text = buf.getvalue()
+        self.assertIn("HTML href/src", text)
+        self.assertIn(".md/.html", text)
