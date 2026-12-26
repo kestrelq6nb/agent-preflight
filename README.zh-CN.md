@@ -91,6 +91,13 @@ node --test tests/test_preflight_web.js
 贡献清单见 [CONTRIBUTING.md](CONTRIBUTING.md)，英文说明见 [README.md](README.md)。
 安全报告见 [SECURITY.md](SECURITY.md)，引用元数据见 [CITATION.cff](CITATION.cff)。
 
+## 背景
+
+- [openai/codex#70803](https://github.com/openai/codex/issues/70803)：PowerShell 写出的 UTF-16 `AGENTS.md`，到模型手里字母之间夹着 NUL，任务照跑不误。
+- [google-gemini/gemini-cli#31067](https://github.com/google-gemini/gemini-cli/issues/31067)：存成 UTF-16 的 `GEMINI.md` 及其导入文件同样损坏。
+
+两个 issue 报的都是本检查器要拦下的失效模式。带 BOM 的 UTF-16/UTF-32 会给出明确报错；v0.7.23 起，没有 BOM、解码成 UTF-8 但含 NUL 字节的文件也会被拒。
+
 ## 许可证
 
 MIT
