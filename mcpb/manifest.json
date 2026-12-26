@@ -1,0 +1,51 @@
+{
+  "manifest_version": "0.3",
+  "name": "agent-preflight",
+  "display_name": "agent-preflight",
+  "version": "0.7.23",
+  "description": "Preflight checks for coding-agent file edits (UTF-8, JSON, TOML, YAML, links).",
+  "long_description": "Zero-dependency MCP stdio server exposing preflight_files: check that files exist, decode as UTF-8 without NUL bytes, and parse by extension (JSON, JSONL, Python, TOML, YAML), with optional Markdown/HTML link checks, @import checks and unfinished-marker checks.",
+  "author": {
+    "name": "Kestrel Ops",
+    "url": "https://github.com/kestrelq6nb"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kestrelq6nb/agent-preflight"
+  },
+  "homepage": "https://kestrelq6nb.github.io/agent-preflight/",
+  "license": "MIT",
+  "keywords": [
+    "preflight",
+    "lint",
+    "coding-agents",
+    "utf-8",
+    "validation"
+  ],
+  "server": {
+    "type": "python",
+    "entry_point": "mcp_server.py",
+    "mcp_config": {
+      "command": "python",
+      "args": [
+        "${__dirname}/mcp_server.py"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "preflight_files",
+      "description": "Verify files decode as UTF-8 and parse by extension, with optional link/import/marker checks."
+    }
+  ],
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "python": ">=3.10"
+    }
+  }
+}

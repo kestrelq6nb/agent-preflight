@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.kestrelq6nb/agent-preflight",
+  "title": "agent-preflight",
+  "description": "Preflight checks for coding-agent file edits (UTF-8, JSON, TOML, YAML, links).",
+  "repository": {
+    "url": "https://github.com/kestrelq6nb/agent-preflight",
+    "source": "github"
+  },
+  "version": "0.7.23",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/kestrelq6nb/agent-preflight/releases/download/v0.7.23/agent-preflight.mcpb",
+      "fileSha256": "bd4b9b388ec0da14f3d00fd9bfc63c8816a308831478dfe1c31a91d46944f9a7",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

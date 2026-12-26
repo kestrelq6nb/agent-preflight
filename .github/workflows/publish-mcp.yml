@@ -1,0 +1,85 @@
+name: Publish to MCP Registry
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release tag that hosts agent-preflight.mcpb
+        required: true
+        default: v0.7.23
+
+permissions:
+  id-token: write
+  contents: write
+
+env:
+  MCP_PUBLISHER_VERSION: v1.8.1
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build MCPB bundle and compute sha256
+        id: bundle
+        run: |
+          python3 scripts/build_mcpb.py bundle/agent-preflight.mcpb
+          echo "sha256=$(sha256sum bundle/agent-preflight.mcpb | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload bundle to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag || 'v0.7.23' }}
+        run: gh release upload "$RELEASE_TAG" bundle/agent-preflight.mcpb --clobber
+
+      - name: Render server.json for this release
+        run: |
+          python3 - <<'EOF'
+          import json, os
+          owner = os.environ["OWNER"]
+          repo = os.environ["REPO"]
+          tag = os.environ["TAG"]
+          version = json.load(open("mcpb/manifest.json"))["version"]
+          repo_url = f"https://github.com/{owner}/{repo}"
+          server = {
+            "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+            "name": f"io.github.{owner}/agent-preflight",
+            "title": "agent-preflight",
+            "description": "Preflight checks for coding-agent file edits (UTF-8, JSON, TOML, YAML, links).",
+            "repository": {"url": repo_url, "source": "github"},
+            "version": version,
+            "packages": [{
+              "registryType": "mcpb",
+              "identifier": f"{repo_url}/releases/download/{tag}/agent-preflight.mcpb",
+              "fileSha256": os.environ["SHA256"],
+              "transport": {"type": "stdio"},
+            }],
+          }
+          json.dump(server, open("server.json", "w"), indent=2)
+          EOF
+        env:
+          OWNER: ${{ github.repository_owner }}
+          REPO: agent-preflight
+          TAG: ${{ inputs.release_tag || 'v0.7.23' }}
+          SHA256: ${{ steps.bundle.outputs.sha256 }}
+
+      - name: Download mcp-publisher
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error -O "$base/$archive"
+          tar xzf "$archive" mcp-publisher
+          chmod +x mcp-publisher
+          ./mcp-publisher --help
+
+      - name: Authenticate with GitHub OIDC
+        run: ./mcp-publisher login github-oidc
+
+      - name: Publish to MCP Registry
+        run: ./mcp-publisher publish
+
+      - name: Show published server in registry
+        run: |
+          curl --fail --silent --show-error "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.${{ github.repository_owner }}/agent-preflight" | head -c 2000
