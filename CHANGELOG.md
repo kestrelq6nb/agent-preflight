@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.19
+
+- Fix broken relative links on the GitHub Pages landing page (`docs/index.html`): `../` links resolved to 404 under the `docs/` Pages root and now point to absolute GitHub repository URLs; update the stale `v0.5.4` version badge and `v0.7.15` "latest release" link, and document HTML/Markdown hook coverage.
+
 ## 0.7.18
 
 - Fix stale `--check-links` CLI help text: it now states that both local Markdown links and HTML `href`/`src` assets in `.md`/`.html` files are verified (documented since 0.7.15 but `--help` still said Markdown-only).
