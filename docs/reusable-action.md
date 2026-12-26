@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: kestrelq6nb/agent-preflight@v0.7.22
+      - uses: kestrelq6nb/agent-preflight@v0.7.23
         with:
           paths: "AGENTS.md docs/ .github/workflows/ci.yml"
 ```
