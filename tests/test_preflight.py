@@ -794,3 +794,11 @@ class CliHelpAccuracyTests(unittest.TestCase):
                          "Pages root is docs/; ../ links resolve to 404")
         self.assertIn("v" + VERSION, text)
         self.assertIn("releases/tag/v" + VERSION, text)
+
+    def test_example_workflow_pins_current_version_and_enables_link_checks(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        wf = os.path.join(root, "examples", "github-actions.yml")
+        text = open(wf, encoding="utf-8").read()
+        self.assertIn("kestrelq6nb/agent-preflight@v" + VERSION, text)
+        self.assertEqual(text.count("--check-links"), 2,
+                         "both the CLI job and composite action must enable link checks")
