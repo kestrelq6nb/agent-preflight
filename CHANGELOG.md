@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.18
+
+- Fix stale `--check-links` CLI help text: it now states that both local Markdown links and HTML `href`/`src` assets in `.md`/`.html` files are verified (documented since 0.7.15 but `--help` still said Markdown-only).
+
 ## 0.7.17
 
 - `--check-links` now ignores fenced code blocks (` ``` ` and `~~~`) in `.html` documents, matching Markdown/Marker/Import checks; HTML usage examples embedded in documentation no longer trigger false broken-asset errors.
