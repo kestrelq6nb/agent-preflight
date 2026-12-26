@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.20
+
+- Update `examples/github-actions.yml` to pass `--check-links` in both the direct CLI job and the composite action (`extra-args`), and pin the composite action example to `v0.7.20` instead of the stale `v0.6.0`.
+- Add a regression test that keeps the example workflow's pinned tag in sync with `VERSION` and verifies `--check-links` appears in both jobs.
+
 ## 0.7.19
 
 - Fix broken relative links on the GitHub Pages landing page (`docs/index.html`): `../` links resolved to 404 under the `docs/` Pages root and now point to absolute GitHub repository URLs; update the stale `v0.5.4` version badge and `v0.7.15` "latest release" link, and document HTML/Markdown hook coverage.
