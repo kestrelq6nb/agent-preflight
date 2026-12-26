@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-preflight"
-version = "0.7.20"
+version = "0.7.21"
 description = "Fail-loud preflight checks for coding-agent file tasks"
 readme = "README.md"
 requires-python = ">=3.9"
