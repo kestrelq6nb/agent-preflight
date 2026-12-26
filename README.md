@@ -49,6 +49,7 @@ python preflight.py AGENTS.md src/config.json || exit 2
 |---|---|
 | File missing or unreadable | `error: cannot read <path>: ...`, exit `2` |
 | Invalid UTF-8 | `error: <path>: invalid UTF-8 at byte N`, exit `2` |
+| UTF-16 or UTF-32 file (BOM) | `error: <path>: file is UTF-16 (BOM detected); convert to UTF-8`, exit `2` |
 | `.py` syntax error | `error: <path>: syntax error at line N: ...`, exit `2` |
 | `.json` parse error | `error: <path>: invalid JSON at line N: ...`, exit `2` |
 | `.jsonl` truncated line | `error: <path>: invalid JSONL at line N: ...`, exit `2` |
