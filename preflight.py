@@ -272,6 +272,8 @@ def check_file(path, max_bytes=None, check_md_links=False, flag_markers=False, f
         if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
             return ["error: %s: file is UTF-16 (BOM detected); convert to UTF-8" % path]
         return ["error: %s: invalid UTF-8 at byte %d" % (path, exc.start)]
+    if "\x00" in text:
+        return ["error: %s: file contains NUL bytes (likely UTF-16 or UTF-32 without BOM); convert to UTF-8" % path]
     ext = os.path.splitext(path)[1].lower()
     if ext == ".py":
         try:
@@ -454,7 +456,7 @@ def write_markdown(path, errors, checked):
         handle.write("\n".join(lines))
 
 
-VERSION = "0.7.22"
+VERSION = "0.7.23"
 
 
 def main(argv=None):
