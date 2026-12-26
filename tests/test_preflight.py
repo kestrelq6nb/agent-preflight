@@ -758,3 +758,17 @@ class HtmlAssetLinkTests(unittest.TestCase):
         for name in ("index.html", "demo.html"):
             doc = os.path.join(root, "docs", name)
             self.assertEqual(check_html_links(doc, open(doc, encoding="utf-8").read()), [])
+
+    def test_fenced_html_examples_are_ignored(self):
+        with tempfile.TemporaryDirectory() as d:
+            doc = os.path.join(d, "page.html")
+            with open(doc, "w", encoding="utf-8") as fh:
+                fh.write('<p>Paste <code>&lt;script src="missing.js"&gt;</code> in a fence:</p>\n')
+                fh.write('```html\n<script src="missing.js"></script>\n```\n')
+            self.assertEqual(check_html_links(doc, open(doc, encoding="utf-8").read()), [])
+            with open(doc, "w", encoding="utf-8") as fh:
+                fh.write('```html\n<script src="missing.js"></script>\n```\n')
+                fh.write('<script src="real-missing.js"></script>\n')
+            errs = check_html_links(doc, open(doc, encoding="utf-8").read())
+            self.assertEqual(len(errs), 1)
+            self.assertIn("real-missing.js", errs[0])
