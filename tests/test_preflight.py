@@ -783,3 +783,14 @@ class CliHelpAccuracyTests(unittest.TestCase):
         text = buf.getvalue()
         self.assertIn("HTML href/src", text)
         self.assertIn(".md/.html", text)
+
+    def test_pages_index_has_no_parent_relative_links_or_stale_version(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        doc = os.path.join(root, "docs", "index.html")
+        text = open(doc, encoding="utf-8").read()
+        hrefs = re.findall(r'href="([^"]+)"', text)
+        self.assertTrue(hrefs)
+        self.assertFalse([h for h in hrefs if h.startswith("../")],
+                         "Pages root is docs/; ../ links resolve to 404")
+        self.assertIn("v" + VERSION, text)
+        self.assertIn("releases/tag/v" + VERSION, text)
