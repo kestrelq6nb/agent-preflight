@@ -155,6 +155,10 @@ python mcp_server.py
 The zero-dependency server exposes `preflight_files`; see
 [docs/mcp-setup.md](docs/mcp-setup.md) for client configuration and a smoke test.
 
+Published on the official MCP Registry as `io.github.kestrelq6nb/agent-preflight` (since v0.7.23).
+Release pages also carry a ready-to-install `agent-preflight.mcpb` bundle for MCPB-aware clients
+(Claude Desktop etc.), and `mcpb/manifest.json` in this repository is the bundle manifest.
+
 ## GitHub Action
 
 Gate pull requests in any repository with the composite action in `action.yml`:
