@@ -99,7 +99,14 @@ def check_html_links(path, text):
     """Return errors for broken local href/src paths in an HTML document."""
     errors = []
     base = os.path.dirname(os.path.abspath(path))
+    in_fence = False
     for lineno, line in enumerate(text.splitlines(), 1):
+        stripped = line.lstrip()
+        if stripped.startswith(("```", "~~~")):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
         # Inline script/style examples are not real asset references.
         code_free = re.sub(r"`[^`]*`|<code[^>]*>.*?</code>", "", line)
         for match in HTML_ATTR_RE.finditer(code_free):
@@ -409,7 +416,7 @@ def write_markdown(path, errors, checked):
         handle.write("\n".join(lines))
 
 
-VERSION = "0.7.16"
+VERSION = "0.7.17"
 
 
 def main(argv=None):
