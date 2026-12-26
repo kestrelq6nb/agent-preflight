@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.23
+
+- Reject files that decode as UTF-8 but contain NUL bytes: a BOM-less UTF-16/UTF-32 instruction file looks exactly like that and previously passed preflight silently. New message `error: <path>: file contains NUL bytes (likely UTF-16 or UTF-32 without BOM); convert to UTF-8`, exit `2`; regression test added.
+- Pin every documentation action ref (`README.md`, `docs/ci-recipes.md`, `docs/reusable-action.md`) to the current release and add `test_docs_pin_current_action_version` so docs cannot drift behind `VERSION`.
+
 ## 0.7.22
 
 - Accept YAML files that use custom tags (e.g. MkDocs' `!!python/name:...`) instead of failing with `invalid YAML`: unknown tags are parsed structurally after `safe_load` rejects them; genuinely malformed YAML still fails.
