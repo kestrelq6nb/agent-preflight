@@ -55,6 +55,7 @@ python preflight.py AGENTS.md src/config.json || exit 2
 | `.jsonl` truncated line | `error: <path>: invalid JSONL at line N: ...`, exit `2` |
 | `.toml` parse error | `error: <path>: invalid TOML: ...`, exit `2` |
 | `.yaml`/`.yml` parse error | `error: <path>: invalid YAML: ...`, exit `2` |
+| `.yaml`/`.yml` with custom tags (e.g. MkDocs `!!python/name:...`) | accepted: unknown tags are parsed structurally, no error |
 | Size over `--max-bytes` | `error: <path>: N bytes exceeds limit M`, exit `2` |
 | Broken local Markdown link with `--check-links` | `error: <path>: broken local link at line N: <target>`, exit `2` |
 | Broken Markdown heading anchor with `--check-links` | `error: <path>: broken anchor at line N: #<slug>`, exit `2` |
